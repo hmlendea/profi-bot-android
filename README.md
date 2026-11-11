@@ -38,6 +38,7 @@ An Android application that automatically performs Profi loyalty check-ins on th
 - [Project Structure](#project-structure)
   - [Directories](#directories)
 - [Troubleshooting](#troubleshooting)
+- [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [Code of Conduct](#code-of-conduct)
 - [Security](#security)
@@ -316,6 +317,10 @@ The application is a single Android module whose logic is grouped by responsibil
 | The check-in runs late | Battery optimisation or Doze deferred the scheduled work. | Grant the battery optimisation exemption from the settings screen. |
 | The balances appear unchanged after a successful check-in | Profi reconciles the check-in balance asynchronously. | Wait for the reconciliation delay and for the next cycle, which refresh the balances again. |
 | No notification reports the outcome | The notification permission is missing on Android 13 and later. | Grant the notification permission to the application. |
+
+## 🗺️ Roadmap
+
+See [ROADMAP.md](./ROADMAP.md) for planned work and forthcoming changes.
 
 ## 🤝 Contributing
 
