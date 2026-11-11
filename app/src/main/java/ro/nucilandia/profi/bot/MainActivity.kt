@@ -1,0 +1,230 @@
+package ro.nucilandia.profi.bot
+
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.widget.Button
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import ro.nucilandia.profi.bot.botserver.BotServerClient
+import ro.nucilandia.profi.bot.checkin.CheckInResult
+import ro.nucilandia.profi.bot.checkin.CheckInWorkflow
+import ro.nucilandia.profi.bot.logging.ActivityLogger
+import ro.nucilandia.profi.bot.logging.ActivityLogSeverity
+import ro.nucilandia.profi.bot.network.HttpTransport
+import ro.nucilandia.profi.bot.network.PublicIpAddressResolver
+import ro.nucilandia.profi.bot.scheduling.CheckInScheduler
+import ro.nucilandia.profi.bot.settings.AppSettings
+import ro.nucilandia.profi.bot.settings.SettingsManager
+
+/**
+ * Main screen of the application.
+ *
+ * It reports the connection state, the most recent check-in, and the interval that the scheduler
+ * uses, and it exposes the settings, the manual check-in, the sign-out, and the donation actions.
+ */
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var tvStatus: TextView
+    private lateinit var tvInterval: TextView
+    private lateinit var tvLastCheckIn: TextView
+    private lateinit var tvLastCheckInTime: TextView
+    private lateinit var swSchedulingEnabled: SwitchCompat
+    private lateinit var btnCheckInNow: Button
+    private lateinit var btnSettings: Button
+    private lateinit var btnSignOut: Button
+    private lateinit var btnDonate: Button
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        if (!SettingsManager.getSettings().hasCredentials) {
+            openLoginScreen()
+
+            return
+        }
+
+        initialiseViews()
+        setupListeners()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateInterface()
+    }
+
+    private fun initialiseViews() {
+        tvStatus = findViewById(R.id.tvStatus)
+        tvInterval = findViewById(R.id.tvInterval)
+        tvLastCheckIn = findViewById(R.id.tvLastCheckIn)
+        tvLastCheckInTime = findViewById(R.id.tvLastCheckInTime)
+        swSchedulingEnabled = findViewById(R.id.swSchedulingEnabled)
+        btnCheckInNow = findViewById(R.id.btnCheckInNow)
+        btnSettings = findViewById(R.id.btnSettings)
+        btnSignOut = findViewById(R.id.btnSignOut)
+        btnDonate = findViewById(R.id.btnDonate)
+    }
+
+    private fun setupListeners() {
+        swSchedulingEnabled.setOnCheckedChangeListener { _, isChecked ->
+            val settings = SettingsManager.getSettings().apply { schedulingEnabled = isChecked }
+            SettingsManager.saveSettings(settings)
+            CheckInScheduler.refresh(this)
+
+            if (isChecked) {
+                requestNotificationPermission()
+            }
+
+            updateInterface()
+        }
+
+        btnCheckInNow.setOnClickListener { runCheckInNow() }
+        btnSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+        btnSignOut.setOnClickListener { signOut() }
+        btnDonate.setOnClickListener { openDonationPage() }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return
+        }
+
+        val isGranted = ContextCompat.checkSelfPermission(
+            this,
+            android.Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (!isGranted) {
+            requestPermissions(
+                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                NOTIFICATION_PERMISSION_REQUEST_CODE
+            )
+        }
+    }
+
+    private fun updateInterface() {
+        val settings = SettingsManager.getSettings()
+
+        swSchedulingEnabled.isChecked = settings.schedulingEnabled
+
+        tvStatus.setText(
+            if (settings.schedulingEnabled) R.string.status_enabled else R.string.status_disabled
+        )
+        tvStatus.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (settings.schedulingEnabled) R.color.green else R.color.red
+            )
+        )
+        tvInterval.text = getString(
+            R.string.interval_summary,
+            settings.minimumIntervalMinutes,
+            settings.maximumIntervalMinutes
+        )
+        tvLastCheckIn.text = settings.lastCheckInSummary.ifBlank {
+            getString(R.string.activity_log_empty)
+        }
+        tvLastCheckInTime.text = formatLastCheckInTime(settings)
+    }
+
+    private fun formatLastCheckInTime(settings: AppSettings): String {
+        val formattedTimestamp = settings.formatLastCheckInTimestamp()
+
+        if (formattedTimestamp.isBlank()) {
+            return ""
+        }
+
+        return getString(R.string.last_check_in_time, formattedTimestamp)
+    }
+
+    private fun runCheckInNow() {
+        val settings = SettingsManager.getSettings()
+
+        if (!settings.hasCredentials) {
+            openLoginScreen()
+
+            return
+        }
+
+        btnCheckInNow.isEnabled = false
+        Toast.makeText(this, R.string.check_in_running, Toast.LENGTH_SHORT).show()
+
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) { runWorkflow(settings) }
+
+            btnCheckInNow.isEnabled = true
+
+            SettingsManager.recordCheckInResult(
+                summary = result.message,
+                isSuccessful = result.isSuccessful,
+                timestampMillis = System.currentTimeMillis()
+            )
+
+            ActivityLogger.log(
+                result.message,
+                if (result.isSuccessful) ActivityLogSeverity.Information else ActivityLogSeverity.Warning
+            )
+
+            updateInterface()
+            Toast.makeText(this@MainActivity, result.message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun runWorkflow(settings: AppSettings): CheckInResult {
+        val transport = HttpTransport()
+        val workflow = CheckInWorkflow(
+            botServerClient = BotServerClient(transport),
+            ipAddressResolver = PublicIpAddressResolver(transport),
+            transport = transport
+        )
+
+        return runCatching { workflow.run(settings, waitForReconciliation = false) }
+            .getOrElse { throwable -> CheckInResult.failed(throwable.message ?: throwable.javaClass.simpleName) }
+    }
+
+    private fun signOut() {
+        // The scheduled work must survive the sign-out, so only the credentials are cleared.
+        // The worker and the application object both cancel the schedule once the settings no
+        // longer hold credentials.
+        SettingsManager.clearSettings()
+
+        Toast.makeText(this, R.string.signed_out, Toast.LENGTH_SHORT).show()
+
+        openLoginScreen()
+    }
+
+    private fun openLoginScreen() {
+        startActivity(
+            Intent(this, LoginActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+        finish()
+    }
+
+    private fun openDonationPage() {
+        val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ProfiBotConstants.DONATION_URL))
+
+        if (intent.resolveActivity(packageManager) == null) {
+            Toast.makeText(this, R.string.donate_page_unavailable, Toast.LENGTH_LONG).show()
+
+            return
+        }
+
+        startActivity(intent)
+    }
+
+    private companion object {
+        const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1001
+    }
+}

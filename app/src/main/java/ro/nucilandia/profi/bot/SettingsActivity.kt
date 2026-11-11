@@ -1,0 +1,194 @@
+package ro.nucilandia.profi.bot
+
+import android.os.Bundle
+import android.provider.Settings
+import android.util.Log
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import ro.nucilandia.profi.bot.logging.ActivityLogger
+import ro.nucilandia.profi.bot.scheduling.CheckInScheduler
+import ro.nucilandia.profi.bot.settings.AppSettings
+import ro.nucilandia.profi.bot.settings.SettingsManager
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Configures the check-in interval, the jitter, and the bot server connection.
+ *
+ * The screen also exposes the recorded activity log and the battery optimisation exemption,
+ * because WorkManager delays work while the application is optimised.
+ */
+class SettingsActivity : AppCompatActivity() {
+
+    private lateinit var etIntervalMinutes: EditText
+    private lateinit var etJitterMinutes: EditText
+    private lateinit var etServerUrl: EditText
+    private lateinit var etUsername: EditText
+    private lateinit var etPassword: EditText
+    private lateinit var etApiKey: EditText
+    private lateinit var tvIntervalRange: TextView
+    private lateinit var lvActivityLog: LinearLayout
+    private lateinit var btnBatteryExemption: Button
+    private lateinit var btnClearActivityLog: Button
+    private lateinit var btnSave: Button
+    private lateinit var btnCancel: Button
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_settings)
+
+        initialiseViews()
+        loadSettings()
+        loadActivityLog()
+        setupListeners()
+    }
+
+    private fun initialiseViews() {
+        etIntervalMinutes = findViewById(R.id.etIntervalMinutes)
+        etJitterMinutes = findViewById(R.id.etJitterMinutes)
+        etServerUrl = findViewById(R.id.etServerUrl)
+        etUsername = findViewById(R.id.etUsername)
+        etPassword = findViewById(R.id.etPassword)
+        etApiKey = findViewById(R.id.etApiKey)
+        tvIntervalRange = findViewById(R.id.tvIntervalRange)
+        lvActivityLog = findViewById(R.id.lvActivityLog)
+        btnBatteryExemption = findViewById(R.id.btnBatteryExemption)
+        btnClearActivityLog = findViewById(R.id.btnClearActivityLog)
+        btnSave = findViewById(R.id.btnSave)
+        btnCancel = findViewById(R.id.btnCancel)
+    }
+
+    private fun loadSettings() {
+        val settings = SettingsManager.getSettings()
+
+        etIntervalMinutes.setText(String.format(Locale.getDefault(), "%d", settings.intervalMinutes))
+        etJitterMinutes.setText(String.format(Locale.getDefault(), "%d", settings.jitterMinutes))
+        etServerUrl.setText(settings.serverBaseUrl)
+        etUsername.setText(settings.username)
+        etPassword.setText(settings.password)
+        etApiKey.setText(settings.apiKey)
+
+        updateIntervalRangePreview()
+    }
+
+    private fun setupListeners() {
+        btnSave.setOnClickListener { saveSettings() }
+        btnCancel.setOnClickListener { finish() }
+        btnBatteryExemption.setOnClickListener { requestBatteryExemption() }
+        btnClearActivityLog.setOnClickListener {
+            ActivityLogger.clear()
+
+            loadActivityLog()
+        }
+    }
+
+    private fun updateIntervalRangePreview() {
+        val settings = collectFormValues()
+        val formatter = SimpleDateFormat("HH:mm", Locale.getDefault())
+        val now = Date()
+
+        tvIntervalRange.text = getString(
+            R.string.interval_preview,
+            settings.minimumIntervalMinutes,
+            settings.maximumIntervalMinutes,
+            formatter.format(Date(now.time + settings.minimumIntervalMinutes * MINUTE_MILLIS)),
+            formatter.format(Date(now.time + settings.maximumIntervalMinutes * MINUTE_MILLIS))
+        )
+    }
+
+    private fun collectFormValues(): AppSettings = SettingsManager.getSettings().apply {
+        intervalMinutes = etIntervalMinutes.text.toString().toIntOrNull()
+            ?: AppSettings.DEFAULT_INTERVAL_MINUTES
+        jitterMinutes = etJitterMinutes.text.toString().toIntOrNull()
+            ?: AppSettings.DEFAULT_JITTER_MINUTES
+        serverBaseUrl = etServerUrl.text.toString().trim().trimEnd('/')
+        username = etUsername.text.toString().trim()
+        password = etPassword.text.toString()
+        apiKey = etApiKey.text.toString().trim()
+    }
+
+    private fun saveSettings() {
+        val settings = collectFormValues()
+
+        if (settings.intervalMinutes !in AppSettings.MINIMUM_ALLOWED_INTERVAL_MINUTES..
+            AppSettings.MAXIMUM_ALLOWED_INTERVAL_MINUTES
+        ) {
+            Toast.makeText(this, R.string.invalid_interval, Toast.LENGTH_LONG).show()
+
+            return
+        }
+
+        if (settings.jitterMinutes !in 0..AppSettings.MAXIMUM_ALLOWED_JITTER_MINUTES) {
+            Toast.makeText(this, R.string.invalid_jitter, Toast.LENGTH_LONG).show()
+
+            return
+        }
+
+        if (settings.minimumIntervalMinutes < AppSettings.MINIMUM_ALLOWED_INTERVAL_MINUTES) {
+            Toast.makeText(this, R.string.invalid_jitter, Toast.LENGTH_LONG).show()
+
+            return
+        }
+
+        SettingsManager.saveSettings(settings)
+        CheckInScheduler.refresh(this)
+
+        Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
+        finish()
+    }
+
+    private fun loadActivityLog() {
+        lvActivityLog.removeAllViews()
+
+        val entries = ActivityLogger.getEntries()
+
+        if (entries.isEmpty()) {
+            lvActivityLog.addView(createLogLine(getString(R.string.activity_log_empty)))
+
+            return
+        }
+
+        for (entry in entries.take(MAXIMUM_DISPLAYED_ENTRIES)) {
+            lvActivityLog.addView(createLogLine("${entry.formattedTimestamp}  ${entry.message}"))
+        }
+    }
+
+    private fun createLogLine(text: String): TextView = TextView(this).apply {
+        this.text = text
+        textSize = LOG_TEXT_SIZE
+        setPadding(0, LOG_VERTICAL_PADDING, 0, LOG_VERTICAL_PADDING)
+    }
+
+    private fun requestBatteryExemption() {
+        try {
+            startActivity(
+                android.content.Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = android.net.Uri.parse("package:$packageName")
+                }
+            )
+        } catch (exception: Exception) {
+            Log.w(TAG, "The battery optimisation exemption could not be requested.", exception)
+
+            try {
+                startActivity(android.content.Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (nestedException: Exception) {
+                Log.w(TAG, "The battery optimisation settings could not be opened.", nestedException)
+
+                Toast.makeText(this, R.string.battery_exemption_requested, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "SettingsActivity"
+        const val MINUTE_MILLIS = 60_000L
+        const val MAXIMUM_DISPLAYED_ENTRIES = 25
+        const val LOG_TEXT_SIZE = 12f
+        const val LOG_VERTICAL_PADDING = 4
+    }
+}
