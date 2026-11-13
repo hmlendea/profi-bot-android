@@ -40,7 +40,7 @@ This document covers the guidelines and processes for contributing to this proje
 
 #### Prerequisites
 
-- JDK 17.
+- JDK 17. The Gradle daemon is pinned to Java 17 through `gradle/gradle-daemon-jvm.properties`, so the build selects it even when a newer JDK is the system default.
 - Android SDK with the API 36 platform and build tools.
 - A `local.properties` file that declares the SDK location through the `sdk.dir` property.
 - A reachable Profi Bot Server when a change is verified against a live service.
