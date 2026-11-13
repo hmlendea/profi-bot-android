@@ -47,8 +47,11 @@ object CheckInNotifier {
             return
         }
 
+        // The small icon is rendered from its alpha channel alone, so the launcher foreground would
+        // produce an almost empty status-bar glyph. The monochrome layer is a flat shape and is the
+        // correct source for it.
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_IDENTIFIER)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(applicationContext.getString(R.string.app_name))
             .setContentText(result.message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(result.message))
