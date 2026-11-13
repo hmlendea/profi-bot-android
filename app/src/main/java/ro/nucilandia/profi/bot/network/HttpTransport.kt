@@ -7,6 +7,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -44,9 +45,14 @@ class HttpTransport(
         val parsedUrl = url.toHttpUrlOrNull()
             ?: throw ApiException("The request URL is not valid: $url")
 
+        // OkHttp rejects a null body for a method that requires one, so an empty body is
+        // supplied for the activation endpoints that carry no content but are not bodyless
+        // methods such as GET and HEAD.
+        val effectiveBody = body ?: if (requiresRequestBody(method)) EMPTY_BODY else null
+
         val requestBuilder = Request.Builder()
             .url(parsedUrl)
-            .method(method, body)
+            .method(method, effectiveBody)
 
         for ((headerName, headerValue) in headers) {
             requestBuilder.header(headerName, headerValue)
@@ -77,6 +83,13 @@ class HttpTransport(
         private const val READ_TIMEOUT_SECONDS = 60L
         private const val WRITE_TIMEOUT_SECONDS = 60L
         private const val CALL_TIMEOUT_SECONDS = 120L
+
+        private val EMPTY_BODY = ByteArray(0).toRequestBody(null)
+
+        private fun requiresRequestBody(method: String): Boolean = when (method.uppercase()) {
+            "POST", "PUT", "PATCH", "PROPPATCH", "REPORT" -> true
+            else -> false
+        }
 
         private fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)

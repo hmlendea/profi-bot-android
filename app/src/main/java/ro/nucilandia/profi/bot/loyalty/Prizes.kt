@@ -175,30 +175,47 @@ data class PrizeRecord(
 )
 
 /**
+ * Whether a prize identifier is accepted by the bot server.
+ *
+ * The server validates every recorded prize identifier as a GUID and rejects the prize
+ * otherwise, while the coupon identifiers returned by the Profi coupons endpoint are not GUIDs.
+ * Prize identifiers are therefore checked before a request is attempted.
+ */
+fun isRecordablePrizeIdentifier(prizeIdentifier: String): Boolean =
+    runCatching { UUID.fromString(prizeIdentifier) }.isSuccess
+
+/**
  * Builds a prize record when the coupon lookup does not find the won prize.
  *
- * The reference client derives the title from the game URL, uses a random identifier, and sets
- * the expiration date seven days ahead.
+ * The server validates the prize identifier as a GUID and discards the prize otherwise, so a
+ * fallback record is created only from an identifier that is already a GUID. The reference
+ * client instead invents a random identifier, which the server rejects, so that behaviour is
+ * deliberately not reproduced.
  */
 object FallbackPrizeFactory {
 
     private const val EXPIRATION_DAYS = 7L
+    private const val UNKNOWN_PRIZE_TITLE = "Unknown prize"
 
     /**
-     * Builds a fallback prize record.
+     * Builds a fallback prize record for a prize that the server already knows about.
      *
-     * @param gameUrl The game URL that contains the prize title in its last path segment.
+     * @param prizeIdentifier The prize identifier, which must be a GUID.
      * @param now The reference time.
-     * @return The fallback prize record.
+     * @return The fallback prize record, or `null` when the identifier is not a GUID.
      */
-    fun build(gameUrl: String, now: OffsetDateTime = OffsetDateTime.now()): PrizeRecord =
-        PrizeRecord(
-            identifier = UUID.randomUUID().toString(),
-            title = extractTitle(gameUrl),
+    fun build(prizeIdentifier: String, now: OffsetDateTime = OffsetDateTime.now()): PrizeRecord? {
+        val identifier = runCatching { UUID.fromString(prizeIdentifier) }.getOrNull()
+            ?: return null
+
+        return PrizeRecord(
+            identifier = identifier.toString(),
+            title = UNKNOWN_PRIZE_TITLE,
             expirationDate = now.plusDays(EXPIRATION_DAYS).toString(),
             quantity = FALLBACK_QUANTITY,
             wasDerivedFromFallback = true
         )
+    }
 
     /**
      * Derives the prize title from a game URL.

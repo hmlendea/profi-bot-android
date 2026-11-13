@@ -9,6 +9,7 @@ import ro.nucilandia.profi.bot.loyalty.AvailablePrize
 import ro.nucilandia.profi.bot.loyalty.FallbackPrizeFactory
 import ro.nucilandia.profi.bot.loyalty.PendingPrize
 import ro.nucilandia.profi.bot.loyalty.PrizeRecord
+import ro.nucilandia.profi.bot.loyalty.isRecordablePrizeIdentifier
 import ro.nucilandia.profi.bot.network.ApiException
 import ro.nucilandia.profi.bot.network.HttpTransport
 import ro.nucilandia.profi.bot.network.PublicIpAddressResolver
@@ -177,7 +178,22 @@ class CheckInWorkflow(
                 )
             }
 
-        val prize = pendingPrize ?: FallbackPrizeFactory.build(outcome.gameUrl)
+        // The bot server rejects a prize identifier that is not a GUID, so a prize is recorded
+        // only when the identifier can actually be accepted.
+        val prize = pendingPrize ?: run {
+            val identifier = extractPrizeIdentifier(outcome.gameUrl)
+
+            FallbackPrizeFactory.build(identifier)
+        }
+
+        if (prize == null) {
+            logWarning(
+                "The won prize was not recorded because its identifier is not a GUID: " +
+                    "${extractPrizeIdentifier(outcome.gameUrl)}"
+            )
+
+            return
+        }
 
         botServerClient.recordPrize(
             baseUrl = settings.serverBaseUrl,
@@ -191,6 +207,9 @@ class CheckInWorkflow(
             accountPassword = account.password
         )
     }
+
+    private fun extractPrizeIdentifier(gameUrl: String): String =
+        FallbackPrizeFactory.extractTitle(gameUrl)
 
     private fun reportAndReconcilePrizes(
         settings: AppSettings,
@@ -209,19 +228,49 @@ class CheckInWorkflow(
         )
 
         val missingPrizeIds = availablePrizeIds.toSet() - response.availablePrizeIds.toSet()
+        val missingPrizes = availablePrizes.filter { missingPrizeIds.contains(it.identifier) }
 
-        for (prize in availablePrizes.filter { missingPrizeIds.contains(it.identifier) }) {
-            botServerClient.recordPrize(
-                baseUrl = settings.serverBaseUrl,
-                apiKey = settings.apiKey,
-                accountId = account.identifier,
-                prizeIdentifier = prize.identifier,
-                timestamp = Timestamps.now(),
-                item = prize.title,
-                expirationDate = prize.expirationDate,
-                quantity = prize.quantity,
-                accountPassword = account.password
+        recordMissingPrizes(settings, account, missingPrizes)
+    }
+
+    /**
+     * Records the prizes that the server does not already know about.
+     *
+     * Each prize is recorded independently, because the server rejects an identifier that is not
+     * a GUID and a single rejection must not prevent the remaining prizes from being recorded.
+     */
+    private fun recordMissingPrizes(
+        settings: AppSettings,
+        account: BotServerAccount,
+        missingPrizes: List<AvailablePrize>
+    ) {
+        val unrecognisedPrizes = missingPrizes.filterNot { prize ->
+            isRecordablePrizeIdentifier(prize.identifier)
+        }
+
+        if (unrecognisedPrizes.isNotEmpty()) {
+            logWarning(
+                "${unrecognisedPrizes.size} prize(s) were not recorded because the bot server " +
+                    "accepts only GUID prize identifiers."
             )
+        }
+
+        for (prize in missingPrizes.filter { isRecordablePrizeIdentifier(it.identifier) }) {
+            runCatching {
+                botServerClient.recordPrize(
+                    baseUrl = settings.serverBaseUrl,
+                    apiKey = settings.apiKey,
+                    accountId = account.identifier,
+                    prizeIdentifier = prize.identifier,
+                    timestamp = Timestamps.now(),
+                    item = prize.title,
+                    expirationDate = prize.expirationDate,
+                    quantity = prize.quantity,
+                    accountPassword = account.password
+                )
+            }.onFailure { throwable ->
+                logWarning("A prize could not be recorded: ${describe(throwable)}")
+            }
         }
     }
 

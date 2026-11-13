@@ -162,6 +162,10 @@ class LobycoClient(
     /**
      * Retrieves the game that is available today.
      *
+     * The endpoint returns a single game object, or HTTP 204 when no game is available. A
+     * successful response with an empty body is also treated as "no game" rather than as an
+     * error, because the endpoint has been observed to answer that way.
+     *
      * @return The available game, or `null` when no game is available.
      * @throws ApiException When the request fails.
      */
@@ -172,11 +176,7 @@ class LobycoClient(
             return null
         }
 
-        if (!response.isSuccessful) {
-            throw ApiException("The current game request failed with HTTP ${response.statusCode}.")
-        }
-
-        return deserialise<List<Game>>(response.body, "The current game request").firstOrNull()
+        return deserialise<Game>(response.body, "The current game request")
     }
 
     /**

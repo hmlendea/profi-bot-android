@@ -3,9 +3,9 @@ package ro.nucilandia.profi.bot.lobyco.dto
 import com.google.gson.annotations.SerializedName
 
 /**
- * An entry of `GET /game/mobile-app/v1/games/current`.
+ * The game returned by `GET /game/mobile-app/v1/games/current`.
  *
- * The endpoint returns a list of games, or HTTP 204 when no game is available today.
+ * The endpoint returns a single game object, or HTTP 204 when no game is available today.
  */
 data class Game(
     @SerializedName("gameId") val gameId: Long = 0,
