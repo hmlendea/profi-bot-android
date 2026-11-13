@@ -179,13 +179,13 @@ data class PrizeRecord(
  *
  * The reference `play_game` invents an identifier with `uuid4` when it records a win, while the
  * reconciliation path forwards the identifier that the coupons endpoint reported, which has the
- * form `v_13643_10079839`. The server validates a recorded identifier with `Guid.TryParse` and
- * rejects anything else, so only the game path can produce a record the server will store. The
- * two identifier namespaces never overlap, which is why reconciliation can never match a coupon
- * against a stored prize.
+ * form `v_13643_10079839`. The server validates a recorded identifier and rejects anything that is
+ * not a GUID; a device run recorded the rejection
+ * `The prize identifier 'v_13643_10079839' is not a valid GUID.`. The two identifier namespaces
+ * therefore never overlap, so reconciliation cannot match a coupon against a stored prize.
  *
  * @param prizeIdentifier The identifier that a prize record would carry.
- * @return `true` when the server would accept the identifier.
+ * @return `true` when the identifier is acceptable.
  */
 fun isRecordablePrizeIdentifier(prizeIdentifier: String): Boolean =
     runCatching { UUID.fromString(prizeIdentifier) }.isSuccess

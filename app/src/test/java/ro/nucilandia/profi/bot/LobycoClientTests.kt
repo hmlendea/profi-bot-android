@@ -159,6 +159,27 @@ class LobycoClientTests {
     }
 
     @Test
+    fun `the current game is parsed as a list`() {
+        authenticate()
+        requester.planJson(
+            """[{"gameId":1490,"gameType":"withLogistic","allowedAttempts":1,"tags":[]}]"""
+        )
+
+        val game = client.getCurrentGame()
+
+        assertEquals(1490L, game?.gameId)
+        assertEquals("withLogistic", game?.gameType)
+    }
+
+    @Test
+    fun `a list without a game means no game is available`() {
+        authenticate()
+        requester.planJson("[]")
+
+        assertNull(client.getCurrentGame())
+    }
+
+    @Test
     fun `no content means no game is available`() {
         authenticate()
         requester.planResponse(204)
@@ -303,6 +324,20 @@ class LobycoClientTests {
         assertEquals("$CHECK_IN_URL/state?paymentLocation=loc-12345", requester.lastRequest.url)
         assertEquals(200, outcome.statusCode)
         assertTrue(outcome.response.responseText.contains("Paying with the app?"))
+    }
+
+    @Test
+    fun `a partial check-in response does not store null literals`() {
+        authenticate()
+        requester.planJson("""{"message":"PaymentLocation has been locked by another member"}""")
+
+        val outcome = client.getCheckInState("loc-12345")
+
+        assertEquals(
+            "PaymentLocation has been locked by another member /  / ",
+            outcome.response.responseText
+        )
+        assertFalse(outcome.response.responseText.contains("null"))
     }
 
     @Test

@@ -175,7 +175,7 @@ Each check-in then authenticates the selected account against the Lobyco identit
 | `ACCESS_NETWORK_STATE` | Yes | Allows the scheduled work to wait for connectivity. |
 | `POST_NOTIFICATIONS` | No | Reports the outcome of a scheduled check-in on Android 13 and later. |
 | `RECEIVE_BOOT_COMPLETED` | Yes | Restores the schedule after a reboot. |
-| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | No | Allows the user to exempt the application from battery optimisation so that scheduled work is not deferred. |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | No | Requests the exemption that stops scheduled work from being deferred, both when automatic check-ins are enabled and from the settings screen. |
 
 ## 🛡️ Privacy and Data
 
@@ -338,7 +338,7 @@ The application is a single Android module whose logic is grouped by responsibil
 | The sign-in reports that no accounts are registered | The user owns no enabled accounts on the bot server. | Register an account for the user through the bot server administration endpoints. |
 | No check-in runs | The automatic check-ins are disabled, or the schedule was cancelled by signing out. | Enable the switch on the main screen and confirm that the connection details are still stored. |
 | The check-in result says that the attempt is not eligible | The server rejected the attempt because of a balance limit, a cooldown, a daily cap, or the store opening hours. | Read the reported eligibility reason and increase the interval so that it exceeds the server cooldowns. |
-| The check-in runs late | Battery optimisation or Doze deferred the scheduled work. | Grant the battery optimisation exemption from the settings screen. |
+| The check-in runs late | Battery optimisation or Doze deferred the scheduled work. | Grant the battery optimisation exemption, which is requested when automatic check-ins are enabled and from the settings screen. |
 | The balances appear unchanged after a successful check-in | Profi reconciles the check-in balance asynchronously. | Wait for the reconciliation delay and for the next cycle, which refresh the balances again. |
 | No notification reports the outcome | The notification permission is missing on Android 13 and later. | Grant the notification permission to the application. |
 

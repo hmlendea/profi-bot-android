@@ -83,6 +83,7 @@ class MainActivity : AppCompatActivity() {
 
             if (isChecked) {
                 requestNotificationPermission()
+                requestBatteryOptimisationExemption()
             }
 
             updateInterface()
@@ -110,6 +111,41 @@ class MainActivity : AppCompatActivity() {
                 arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
                 NOTIFICATION_PERMISSION_REQUEST_CODE
             )
+        }
+    }
+
+    /**
+     * Asks for the exemption that keeps the scheduler running while the device is idle.
+     *
+     * The request is made when automatic check-ins are enabled, because only then does the
+     * application need to run without user interaction. The prompt is skipped when the exemption
+     * is already held, so enabling the setting repeatedly does not nag. A device that refuses the
+     * request keeps working, but its scheduled runs may be deferred, which is why the settings
+     * screen keeps a manual action for this as well.
+     */
+    private fun requestBatteryOptimisationExemption() {
+        val powerManager = getSystemService(android.os.PowerManager::class.java)
+
+        if (powerManager?.isIgnoringBatteryOptimizations(packageName) == true) {
+            return
+        }
+
+        try {
+            startActivity(
+                Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = android.net.Uri.parse("package:$packageName")
+                }
+            )
+        } catch (exception: Exception) {
+            // Some distributions do not expose the per-application dialog, so the settings list is
+            // opened instead and the failure to do even that is recorded rather than fatal.
+            android.util.Log.w(TAG, "The battery optimisation exemption was not requested.", exception)
+
+            runCatching {
+                startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }.onFailure { nestedException ->
+                android.util.Log.w(TAG, "The battery optimisation settings were not opened.", nestedException)
+            }
         }
     }
 
@@ -229,5 +265,6 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1001
+        const val TAG = "MainActivity"
     }
 }

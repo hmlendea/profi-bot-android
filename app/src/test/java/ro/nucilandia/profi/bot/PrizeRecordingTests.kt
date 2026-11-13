@@ -154,7 +154,7 @@ class PrizeRecordingTests {
     private fun stubWonGame() {
         requester.stub(
             "/games/current",
-            """{"gameId":1490,"gameType":"withLogistic","allowedAttempts":1}"""
+            """[{"gameId":1490,"gameType":"withLogistic","allowedAttempts":1,"tags":[]}]"""
         )
         requester.stub(
             "/games/1490/start",

@@ -239,13 +239,15 @@ class CheckInWorkflow(
         val missingPrizes = availablePrizes.filter { missingPrizeIds.contains(it.identifier) }
 
         if (missingPrizes.isNotEmpty()) {
-            // The reference records these, but the identifiers it forwards come from the coupons
-            // endpoint, so the server rejects every one of them. Reproducing that call therefore
-            // sends no usable record and only churns the request. The difference is recorded here
-            // so that the omission is deliberate rather than an oversight.
+            // The reference records these, but the identifier it forwards comes from the coupons
+            // endpoint and a device run showed the server rejecting exactly that identifier as
+            // not a valid GUID. Generating a GUID in its place instead makes the server accept the
+            // record and send a "You have won a Profi prize!" e-mail, which is how ordinary
+            // promotional coupons produced false win notifications. The recording is therefore
+            // skipped and the difference is logged so that the omission is deliberate.
             ActivityLogger.log(
                 "${missingPrizes.size} prize(s) were reported but are not recorded, because the " +
-                    "bot server stores only game prizes.",
+                    "bot server records only prizes whose identifier is a GUID.",
                 ActivityLogSeverity.Information
             )
         }

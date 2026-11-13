@@ -16,7 +16,7 @@ data class CheckInScanResponse(
 ) {
     /** The response text recorded by the bot server. */
     val responseText: String
-        get() = "$message / $messageTitle / $messageBody"
+        get() = buildResponseText(message, messageTitle, messageBody)
 }
 
 /**
@@ -29,5 +29,26 @@ data class CheckInStateResponse(
 ) {
     /** The response text recorded by the bot server. */
     val responseText: String
-        get() = "$message / $messageTitle / $messageBody"
+        get() = buildResponseText(message, messageTitle, messageBody)
 }
+
+/**
+ * Joins the three message fields of a check-in response into the text that the bot server stores.
+ *
+ * The reference client interpolates the fields unconditionally, which is why a field the server
+ * omitted is stored as the literal text `None`. A missing field is rendered as an empty string
+ * here, so a partial response reads `PaymentLocation has been locked by another member` instead of
+ * `PaymentLocation has been locked by another member / null / null`, while a complete response is
+ * unchanged.
+ *
+ * @param message The message field.
+ * @param messageTitle The message title field.
+ * @param messageBody The message body field.
+ * @return The joined response text.
+ */
+private fun buildResponseText(
+    message: String?,
+    messageTitle: String?,
+    messageBody: String?
+): String = listOf(message, messageTitle, messageBody)
+    .joinToString(" / ") { field -> field.orEmpty() }

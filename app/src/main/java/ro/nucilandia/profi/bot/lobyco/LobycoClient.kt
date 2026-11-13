@@ -1,6 +1,7 @@
 package ro.nucilandia.profi.bot.lobyco
 
 import com.google.gson.Gson
+import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
@@ -176,7 +177,30 @@ class LobycoClient(
             return null
         }
 
-        return deserialise<Game>(response.body, "The current game request")
+        return deserialiseCurrentGame(response.body)
+    }
+
+    /**
+     * Parses the current-game response into the single game that the workflow plays.
+     *
+     * The documented response is a list that holds the available game, while the live server has
+     * also returned a single object. Both shapes are accepted so that the game step plays the game
+     * on either shape instead of failing to parse it, which previously made every run report that
+     * the game could not be played. A list without a game is treated as no game being available.
+     *
+     * @param body The response body.
+     * @return The available game, or `null` when the body holds no game.
+     */
+    private fun deserialiseCurrentGame(body: String): Game? {
+        val element = runCatching { JsonParser.parseString(body) }.getOrNull() ?: return null
+
+        val gameElement = when {
+            element.isJsonArray -> element.asJsonArray.firstOrNull { it.isJsonObject }
+            element.isJsonObject -> element
+            else -> null
+        } ?: return null
+
+        return deserialise<Game>(gameElement.toString(), "The current game request")
     }
 
     /**
