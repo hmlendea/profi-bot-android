@@ -118,6 +118,9 @@ class CheckInWorkflow(
             return CheckInResult.failed("The account authentication failed: ${exception.message}")
         }
 
+        runCatching { lobbyClient.getProfile() }
+            .onFailure { throwable -> logWarning("The profile could not be retrieved: ${describe(throwable)}") }
+
         refreshBalances(settings, account, lobbyClient)
 
         runStepSkippingFailure("The daily game could not be played") {
@@ -318,7 +321,7 @@ class CheckInWorkflow(
         val scanOutcome = lobbyClient.scanQrCode(qrCodeIdentifier)
         val paymentLocation = scanOutcome.response.paymentLocation
 
-        if (paymentLocation.isNullOrBlank()) {
+        if (scanOutcome.statusCode != SUCCESS_STATUS) {
             recordCheckIn(
                 settings,
                 account,
@@ -329,6 +332,16 @@ class CheckInWorkflow(
             )
 
             return CheckInResult.failed("The check-in could not be initiated: ${scanOutcome.response.responseText}")
+        }
+
+        if (paymentLocation.isNullOrBlank()) {
+            // The reference client only warns in this case, because an accepted scan without a
+            // payment location has no check-in to record. Recording it would store a record whose
+            // response text yields the Unknown status.
+            return CheckInResult.failed(
+                "The check-in response does not contain a payment location: " +
+                    scanOutcome.response.responseText
+            )
         }
 
         val stateOutcome = lobbyClient.getCheckInState(paymentLocation)
@@ -397,5 +410,8 @@ class CheckInWorkflow(
     private companion object {
         const val CHECK_IN_RECONCILIATION_MILLIS = 300_000L
         const val DECIMAL_SCALE = 2
+
+        /** The status code that indicates an accepted request. */
+        const val SUCCESS_STATUS = 200
     }
 }

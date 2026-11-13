@@ -39,6 +39,11 @@ class FakeHttpRequester : HttpRequester {
 
     private val responses = mutableListOf<PlannedResponse>()
     private val recorded = mutableListOf<RecordedRequest>()
+    private val unplanned = mutableListOf<String>()
+
+    /** Requests that were issued when no response had been planned, which indicates a test bug. */
+    val unplannedRequests: List<String>
+        get() = unplanned.toList()
 
     /** Every request that was issued, in order. */
     val requests: List<RecordedRequest>
@@ -94,7 +99,10 @@ class FakeHttpRequester : HttpRequester {
         )
 
         val planned = responses.removeFirstOrNull()
-            ?: throw ApiException("No response was planned for $method $url.")
+            ?: run {
+                unplanned.add("$method $url")
+                throw ApiException("No response was planned for $method $url.")
+            }
 
         if (planned.statusCode == NO_RESPONSE_STATUS) {
             throw ApiException("The request to $url failed.")

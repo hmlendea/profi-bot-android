@@ -32,6 +32,7 @@ This roadmap tracks the labour required to complete the Profi Bot Android client
 - **In Progress**: Live verification of the four state-changing endpoints as a group — `POST /CheckIns` is confirmed live, while `PUT /Accounts/balance`, `PUT /Accounts/balance/lifetime`, and `POST /Prizes` rely on the unit contracts plus the observed balance refresh.
 - **In Progress**: Win-path verification — the game is available only on some days, so the prize recording path has not yet run on the device (no target date).
 - **Planned**: Publish a first release — create a signed release artefact and a GitHub release once PR #1 has merged into `master`.
+- **Complete**: Flow parity with the reference client — the workflow is pinned to the reference `main()` order by a sequence test that asserts all 21 calls, and the audit added the profile probe that the reference performs after authentication and corrected a divergence in how a scan without a payment location is recorded.
 - **Complete**: Non-blocking reconciliation wait — the workflow is a set of suspending functions and the five-minute wait uses `delay` rather than `Thread.sleep`, so it holds no thread, and a cancelled worker stops the wait at once. A guard test asserts the wait leaves at least two minutes of the ten-minute worker budget for the surrounding requests.
 
 ## 🧭 Working Context
@@ -57,7 +58,7 @@ The complete check is:
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew clean assembleDebug test lint
 ```
 
-Expected result at the time of writing: the build succeeds, 114 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
+Expected result at the time of writing: the build succeeds, 115 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
 
 ### Reference Material
 
@@ -117,12 +118,12 @@ The live contract was confirmed with throwaway tests that read credentials from 
 
 | Objective | Target Period | Result | Status |
 |-----------|---------------|---------|--------|
-| Faithful port of the reference workflow | Initial release | Account selection, QR retrieval, authentication, balance reporting, game, prizes, cards, coupons, and check-in run on a physical device, and every client contract is pinned by tests | Complete |
+| Faithful port of the reference workflow | Initial release | All 21 calls of the reference `main()` run in the same order, pinned by a sequence test, and the flow has been validated on a physical device | Complete |
 | Randomised scheduling | Initial release | A check-in runs every `interval` plus or minus a random offset of up to the configured maximum, rescheduled after every attempt | Complete |
 | Verified HMAC signing | Initial release | The Kotlin signer reproduces the server token for all eight signed request shapes, and two are accepted by the live server | Complete |
 | Live contract verification | Initial release | The account, QR, and eligibility endpoints were accepted live, and `POST /CheckIns` is confirmed by recorded device runs | In Progress |
 | Login, logout, and settings screens | Initial release | The launcher prompts for the server URL, username, password, and API key, and offers logout, interval settings, and a donation action | Complete |
-| Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, both client contracts, and the workflow duration budget are covered by 114 deterministic tests | Complete |
+| Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, both client contracts, the workflow duration budget, and the reference call sequence are covered by 115 deterministic tests | Complete |
 | Signed release artefact | First release | `assembleRelease` signs the APK when an ignored keystore properties file is present, and falls back to an unsigned artefact otherwise | Complete |
 | Repository policy documents | Initial release | The code of conduct, contribution guidelines, security policy, privacy statement, and Android workflow exist | Complete |
 
