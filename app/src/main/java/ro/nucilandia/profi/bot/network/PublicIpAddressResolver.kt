@@ -9,7 +9,7 @@ package ro.nucilandia.profi.bot.network
  * each check-in.
  */
 class PublicIpAddressResolver(
-    private val transport: HttpTransport,
+    private val transport: HttpRequester,
     private val resolverUrl: String = DEFAULT_RESOLVER_URL,
     private val fallbackAddress: String = FALLBACK_ADDRESS
 ) {

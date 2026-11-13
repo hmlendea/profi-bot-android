@@ -15,7 +15,7 @@ import ro.nucilandia.profi.bot.botserver.dto.GetQrCodeResponse
 import ro.nucilandia.profi.bot.hmac.HmacSigner
 import ro.nucilandia.profi.bot.network.ApiException
 import ro.nucilandia.profi.bot.network.HttpResult
-import ro.nucilandia.profi.bot.network.HttpTransport
+import ro.nucilandia.profi.bot.network.HttpRequester
 
 /**
  * Client for the Profi Bot Server account, QR-code, check-in, and prize endpoints.
@@ -36,7 +36,7 @@ import ro.nucilandia.profi.bot.network.HttpTransport
  * - `POST /Prizes/report-available`: `accountId`, `availablePrizeIds`.
  */
 class BotServerClient(
-    private val transport: HttpTransport,
+    private val transport: HttpRequester,
     private val gson: Gson = Gson()
 ) {
 

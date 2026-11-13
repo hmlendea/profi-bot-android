@@ -20,7 +20,7 @@ import ro.nucilandia.profi.bot.lobyco.dto.StartGameResponse
 import ro.nucilandia.profi.bot.lobyco.dto.TokenResponse
 import ro.nucilandia.profi.bot.network.ApiException
 import ro.nucilandia.profi.bot.network.HttpResult
-import ro.nucilandia.profi.bot.network.HttpTransport
+import ro.nucilandia.profi.bot.network.HttpRequester
 
 /**
  * Client for the Lobyco identity provider and the Profi mobile-application APIs.
@@ -37,7 +37,7 @@ import ro.nucilandia.profi.bot.network.HttpTransport
  * and collectible-card operations, which reproduce the reference `profi-bot` workflow.
  */
 class LobycoClient(
-    private val transport: HttpTransport,
+    private val transport: HttpRequester,
     private val gson: Gson = Gson()
 ) {
 

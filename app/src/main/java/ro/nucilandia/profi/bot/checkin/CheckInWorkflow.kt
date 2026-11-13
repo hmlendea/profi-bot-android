@@ -10,7 +10,7 @@ import ro.nucilandia.profi.bot.loyalty.PendingPrize
 import ro.nucilandia.profi.bot.loyalty.PrizeRecord
 import ro.nucilandia.profi.bot.loyalty.WonPrizeFactory
 import ro.nucilandia.profi.bot.network.ApiException
-import ro.nucilandia.profi.bot.network.HttpTransport
+import ro.nucilandia.profi.bot.network.HttpRequester
 import ro.nucilandia.profi.bot.network.PublicIpAddressResolver
 import ro.nucilandia.profi.bot.settings.AppSettings
 import ro.nucilandia.profi.bot.time.Timestamps
@@ -38,7 +38,7 @@ import java.util.concurrent.ThreadLocalRandom
 class CheckInWorkflow(
     private val botServerClient: BotServerClient,
     private val ipAddressResolver: PublicIpAddressResolver,
-    private val transport: HttpTransport
+    private val transport: HttpRequester
 ) {
 
     /**

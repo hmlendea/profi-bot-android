@@ -11,6 +11,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+
 /**
  * Thin blocking HTTP transport shared by the bot server and Lobyco clients.
  *
@@ -22,7 +23,7 @@ import java.util.concurrent.TimeUnit
  */
 class HttpTransport(
     private val client: OkHttpClient = defaultClient()
-) {
+) : HttpRequester {
 
     /**
      * Executes a request.
@@ -35,12 +36,12 @@ class HttpTransport(
      * @return The response wrapper.
      * @throws ApiException When the request cannot be completed.
      */
-    fun execute(
+    override fun execute(
         url: String,
-        method: String = "GET",
-        headers: Map<String, String> = emptyMap(),
-        body: RequestBody? = null,
-        followRedirects: Boolean = true
+        method: String,
+        headers: Map<String, String>,
+        body: RequestBody?,
+        followRedirects: Boolean
     ): HttpResult {
         val parsedUrl = url.toHttpUrlOrNull()
             ?: throw ApiException("The request URL is not valid: $url")
@@ -86,10 +87,23 @@ class HttpTransport(
 
         private val EMPTY_BODY = ByteArray(0).toRequestBody(null)
 
-        private fun requiresRequestBody(method: String): Boolean = when (method.uppercase()) {
+        /**
+         * Whether a method requires a request body.
+         *
+         * @param method The HTTP method.
+         * @return `true` when the method must carry a body, even if it is empty.
+         */
+        fun requiresRequestBody(method: String): Boolean = when (method.uppercase()) {
             "POST", "PUT", "PATCH", "PROPPATCH", "REPORT" -> true
             else -> false
         }
+
+        /**
+         * An empty request body, used when a method requires one but the request has no content.
+         *
+         * @return The empty body.
+         */
+        fun emptyBody(): RequestBody = EMPTY_BODY
 
         private fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
