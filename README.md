@@ -286,10 +286,11 @@ The unit tests are located in `app/src/test`.
 
 ### Continuous Integration
 
-The `Android` workflow builds the debug APK and runs the unit tests on every push and pull request targeting `master`. Reproduce it locally with:
+The `Android` workflow builds the debug APK and runs the unit tests on every push and pull request targeting `master`, and the `GitHub Release` workflow builds the unsigned release APK and attaches it to a published release. Reproduce them locally with:
 
 ```bash
 ./gradlew assembleDebug test
+./gradlew clean assembleRelease
 ```
 
 ### Dependencies
@@ -310,6 +311,7 @@ The `Android` workflow builds the debug APK and runs the unit tests on every pus
 | Workflow | Purpose | What it does |
 |----------|---------|--------------|
 | [ Android ](https://github.com/hmlendea/profi-bot-android/blob/master/.github/workflows/android.yml) | Build and test | Checks out the repository, sets up JDK 17 and Gradle, builds the debug APK with `./gradlew assembleDebug`, and runs the unit tests with `./gradlew test`. |
+| [ GitHub Release ](https://github.com/hmlendea/profi-bot-android/blob/master/.github/workflows/github-release.yml) | Publish a release | Runs when a release is published, sets up JDK 17 and Gradle, builds the unsigned release APK with `./gradlew clean assembleRelease`, and uploads it as `ProfiBotAndroid_v[version]_unsigned.apk`. |
 
 ## 🗂️ Project Structure
 The application is a single Android module whose logic is grouped by responsibility under `ro.nucilandia.profi.bot`, so that the signing scheme, both integrations, the check-in workflow, and the scheduling concerns remain independently testable.
