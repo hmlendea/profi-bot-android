@@ -3,12 +3,15 @@ package ro.nucilandia.profi.bot
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import ro.nucilandia.profi.bot.checkin.AccountSelectionStrategy
 import ro.nucilandia.profi.bot.logging.ActivityLogger
 import ro.nucilandia.profi.bot.scheduling.CheckInScheduler
 import ro.nucilandia.profi.bot.settings.AppSettings
@@ -31,6 +34,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var etUsername: EditText
     private lateinit var etPassword: EditText
     private lateinit var etApiKey: EditText
+    private lateinit var spAccountSelection: Spinner
     private lateinit var tvIntervalRange: TextView
     private lateinit var lvActivityLog: LinearLayout
     private lateinit var btnBatteryExemption: Button
@@ -43,9 +47,20 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_settings)
 
         initialiseViews()
+        initialiseAccountSelectionOptions()
         loadSettings()
         loadActivityLog()
         setupListeners()
+    }
+
+    private fun initialiseAccountSelectionOptions() {
+        spAccountSelection.adapter = ArrayAdapter.createFromResource(
+            this,
+            R.array.account_selection_options,
+            android.R.layout.simple_spinner_item
+        ).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
     }
 
     private fun initialiseViews() {
@@ -55,6 +70,7 @@ class SettingsActivity : AppCompatActivity() {
         etUsername = findViewById(R.id.etUsername)
         etPassword = findViewById(R.id.etPassword)
         etApiKey = findViewById(R.id.etApiKey)
+        spAccountSelection = findViewById(R.id.spAccountSelection)
         tvIntervalRange = findViewById(R.id.tvIntervalRange)
         lvActivityLog = findViewById(R.id.lvActivityLog)
         btnBatteryExemption = findViewById(R.id.btnBatteryExemption)
@@ -72,6 +88,10 @@ class SettingsActivity : AppCompatActivity() {
         etUsername.setText(settings.username)
         etPassword.setText(settings.password)
         etApiKey.setText(settings.apiKey)
+
+        spAccountSelection.setSelection(
+            AccountSelectionStrategy.entries.indexOf(settings.resolvedAccountSelectionStrategy)
+        )
 
         updateIntervalRangePreview()
     }
@@ -110,6 +130,9 @@ class SettingsActivity : AppCompatActivity() {
         username = etUsername.text.toString().trim()
         password = etPassword.text.toString()
         apiKey = etApiKey.text.toString().trim()
+        accountSelectionStrategy = AccountSelectionStrategy.entries
+            .getOrElse(spAccountSelection.selectedItemPosition) { AccountSelectionStrategy.Random }
+            .name
     }
 
     private fun saveSettings() {

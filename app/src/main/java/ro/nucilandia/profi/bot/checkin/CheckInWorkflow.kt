@@ -17,7 +17,6 @@ import ro.nucilandia.profi.bot.time.Timestamps
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.OffsetDateTime
-import java.util.concurrent.ThreadLocalRandom
 import kotlinx.coroutines.delay
 
 /**
@@ -58,7 +57,6 @@ class CheckInWorkflow(
 
         val account = selectRandomAccount(settings)
             ?: return CheckInResult.failed("No enabled account is available for this user.")
-
         val qrCode = try {
             retrieveRandomQrCode(settings, account)
         } catch (exception: ApiException) {
@@ -75,15 +73,13 @@ class CheckInWorkflow(
     }
 
     private suspend fun selectRandomAccount(settings: AppSettings): BotServerAccount? {
-        val accounts = botServerClient
-            .getAccounts(settings.serverBaseUrl, settings.apiKey, settings.username)
-            .filter { account -> account.isEnabled && account.loginIdentifier != null }
+        val accounts = botServerClient.getAccounts(
+            settings.serverBaseUrl,
+            settings.apiKey,
+            settings.username
+        )
 
-        if (accounts.isEmpty()) {
-            return null
-        }
-
-        return accounts[ThreadLocalRandom.current().nextInt(accounts.size)]
+        return selectAccount(accounts, settings.resolvedAccountSelectionStrategy)
     }
 
     private suspend fun retrieveRandomQrCode(settings: AppSettings, account: BotServerAccount): String {

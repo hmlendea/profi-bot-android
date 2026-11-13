@@ -3,6 +3,7 @@ package ro.nucilandia.profi.bot.settings
 import android.content.Context
 import android.content.SharedPreferences
 import com.google.gson.Gson
+import ro.nucilandia.profi.bot.checkin.AccountSelectionStrategy
 
 /**
  * Settings persisted in the private shared preferences of the application.
@@ -24,6 +25,7 @@ data class AppSettings(
     var intervalMinutes: Int = DEFAULT_INTERVAL_MINUTES,
     var jitterMinutes: Int = DEFAULT_JITTER_MINUTES,
     var schedulingEnabled: Boolean = false,
+    var accountSelectionStrategy: String = AccountSelectionStrategy.Random.name,
     var lastCheckInTimestamp: Long = 0L,
     var lastCheckInSummary: String = "",
     var lastCheckInWasSuccessful: Boolean = false
@@ -32,6 +34,10 @@ data class AppSettings(
     val hasCredentials: Boolean
         get() = serverBaseUrl.isNotBlank() && username.isNotBlank() &&
             password.isNotBlank() && apiKey.isNotBlank()
+
+    /** The strategy used to choose the account of each run. */
+    val resolvedAccountSelectionStrategy: AccountSelectionStrategy
+        get() = AccountSelectionStrategy.fromStoredName(accountSelectionStrategy)
 
     /** The smallest interval, in minutes, between two scheduled check-ins. */
     val minimumIntervalMinutes: Int

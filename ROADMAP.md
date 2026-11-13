@@ -57,6 +57,10 @@ This roadmap tracks the labour required to complete the Profi Bot Android client
   path records exactly one record under a generated GUID that never carries a coupon identifier.
 - **Planned**: Publish a first release — create a signed release artefact and a GitHub release once PR #1 has merged into `master`.
 - **Complete**: Flow parity with the reference client — the workflow is pinned to the reference `main()` order by a sequence test that asserts all 21 calls, and the audit added the profile probe that the reference performs after authentication and corrected a divergence in how a scan without a payment location is recorded.
+- **Complete**: Account selection strategy — the workflow picks the account of each run from every
+  enabled account of the user, rather than acting on a single configured account as the reference
+  client does. The strategy is configurable in the settings screen and defaults to `Random`. Ten
+  tests pin the selection and the exclusion rules.
 - **Complete**: Daily-reset rescheduling — a refusal that cannot clear before the calendar date
   changes defers the next attempt to the next day, measured in the `Europe/Bucharest` zone that
   the bot server and the reference client use, instead of repeating the refusal every interval.
@@ -87,7 +91,7 @@ The complete check is:
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew clean assembleDebug test lint
 ```
 
-Expected result at the time of writing: the build succeeds, 132 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
+Expected result at the time of writing: the build succeeds, 142 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
 
 ### Reference Material
 
@@ -130,7 +134,12 @@ The live contract was confirmed with throwaway tests that read credentials from 
 
 ### Mid Term
 
-- Enforce the store operating hours (07:30 to 22:00 Europe/Bucharest) locally so that scheduled runs outside those hours are skipped instead of relying on the server eligibility response.
+- Enforce the store operating hours locally so that scheduled runs outside those hours are skipped
+  instead of relying on the server eligibility response. The hours were previously stated here as
+  07:30 to 22:00 `Europe/Bucharest`, but that claim could not be found in the reference client or
+  its documentation, so it has been removed rather than acted upon. The item stays open until the
+  hours can be established from a source, because hard-coding a guess would skip every run outside
+  an invented window.
 - Distinguish terminal eligibility rejections from transient failures, and reschedule terminal cases
   to the next day rather than the next interval. The refusal is classified from the server's own
   eligibility text, a refusal that is tied to the calendar date or to the account's limits sets
@@ -143,7 +152,11 @@ The live contract was confirmed with throwaway tests that read credentials from 
   cooldowns that the server enforces. Not started; the worker deliberately never retries
   immediately, and a transient failure currently waits for the ordinary interval.
 - Move credentials from plain shared preferences to `EncryptedSharedPreferences` and document the migration for existing installations.
-- Expose the account selection strategy (random, highest balance, least recently checked) as a setting.
+- Expose the account selection strategy (random, highest balance, least recently checked) as a setting; the
+  strategy is chosen in the settings screen, where the default `Random` reproduces the reference
+  client's spread across every enabled account. The selection excludes disabled accounts, accounts
+  without a password, and accounts without a login identifier, and an unknown stored strategy name
+  falls back to `Random`. Ten tests pin the selection, the fallback, and the exclusion rules.
 - Add a per-account and per-day check-in summary derived from the bot server responses.
 - Allow exporting the recorded activity log for defect reports, with credentials and personal data excluded.
 
@@ -171,7 +184,7 @@ The live contract was confirmed with throwaway tests that read credentials from 
 | Verified HMAC signing | Initial release | The Kotlin signer reproduces the server token for all eight signed request shapes, and two are accepted by the live server | Complete |
 | Live contract verification | Initial release | The account, QR, and eligibility endpoints were accepted live, and `POST /CheckIns` is confirmed by recorded device runs | In Progress |
 | Login, logout, and settings screens | Initial release | The launcher prompts for the server URL, username, password, and API key, and offers logout, interval settings, and a donation action | Complete |
-| Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, both client contracts, the workflow duration budget, the reference call sequence, prize record routing, eligibility classification, and the next-day delay are covered by 132 deterministic tests | Complete |
+| Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, both client contracts, the workflow duration budget, the reference call sequence, prize record routing, eligibility classification, the next-day delay, and account selection are covered by 142 deterministic tests | Complete |
 | Signed release artefact | First release | `assembleRelease` signs the APK when an ignored keystore properties file is present, and falls back to an unsigned artefact otherwise | Complete |
 | Repository policy documents | Initial release | The code of conduct, contribution guidelines, security policy, privacy statement, and Android workflow exist | Complete |
 

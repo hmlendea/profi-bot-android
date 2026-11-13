@@ -67,6 +67,18 @@
             android:layout_marginTop="8dp"
             android:textSize="12sp" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/account_selection_label"
+            android:textSize="14sp" />
+
+        <Spinner
+            android:id="@+id/spAccountSelection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
