@@ -43,7 +43,6 @@ keystore.properties
 release/
 keystore.properties
 signing.properties
-
 # Compiled class files
 *.class
 

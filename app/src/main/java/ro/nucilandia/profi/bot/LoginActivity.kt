@@ -16,6 +16,8 @@ import kotlinx.coroutines.withContext
 import ro.nucilandia.profi.bot.botserver.BotServerClient
 import ro.nucilandia.profi.bot.network.ApiException
 import ro.nucilandia.profi.bot.network.HttpTransport
+import ro.nucilandia.profi.bot.network.ServerUrlValidation
+import ro.nucilandia.profi.bot.network.ServerUrlValidator
 import ro.nucilandia.profi.bot.settings.AppSettings
 import ro.nucilandia.profi.bot.settings.SettingsManager
 
@@ -85,6 +87,15 @@ class LoginActivity : AppCompatActivity() {
             return
         }
 
+        when (val validation = ServerUrlValidator.validate(settings.serverBaseUrl)) {
+            is ServerUrlValidation.Invalid -> {
+                showError(getString(validation.failure.messageResource))
+
+                return
+            }
+            is ServerUrlValidation.Valid -> settings.serverBaseUrl = validation.url
+        }
+
         setBusy(true)
         hideError()
 
@@ -121,7 +132,6 @@ class LoginActivity : AppCompatActivity() {
         password = etPassword.text.toString()
         apiKey = etApiKey.text.toString().trim()
     }
-
     private fun verifyCredentials(settings: AppSettings) {
         val client = BotServerClient(HttpTransport())
         val accounts = client.getAccounts(settings.serverBaseUrl, settings.apiKey, settings.username)

@@ -14,6 +14,7 @@ An Android application that automatically performs Profi loyalty check-ins on th
 - [System Requirements](#system-requirements)
 - [Installation](#installation)
   - [Installation from Source](#installation-from-source)
+  - [Signing a Release](#signing-a-release)
   - [Verification](#verification)
 - [Configuration](#configuration)
   - [Settings](#settings)
@@ -235,6 +236,26 @@ Unsigned release APK:
 
 The unsigned APK is written to `app/build/outputs/apk/release/app-release-unsigned.apk` and must be signed before installation or distribution.
 
+#### Signing a Release
+
+Release signing is driven by a `keystore.properties` file in the repository root, which is ignored by Git and must never be committed. Create the keystore once:
+
+```bash
+keytool -genkeypair -v -keystore profi-bot.jks -alias profi-bot \
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then create `keystore.properties` with the values that `keytool` prompted for:
+
+```properties
+storeFile=profi-bot.jks
+storePassword=<the store password>
+keyAlias=profi-bot
+keyPassword=<the key password>
+```
+
+With that file present, `./gradlew assembleRelease` produces a signed `app/build/outputs/apk/release/app-release.apk`. Without it, the build still succeeds but emits the unsigned artefact, so a contributor and the continuous-integration workflow never require the signing material. Verify a signed artefact with `apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk`.
+
 ### Run
 
 Install the debug APK on a connected device or emulator and launch the application from the launcher:
@@ -287,7 +308,6 @@ The `Android` workflow builds the debug APK and runs the unit tests on every pus
 | [ Android ](https://github.com/hmlendea/profi-bot-android/blob/master/.github/workflows/android.yml) | Build and test | Checks out the repository, sets up JDK 17 and Gradle, builds the debug APK with `./gradlew assembleDebug`, and runs the unit tests with `./gradlew test`. |
 
 ## 🗂️ Project Structure
-
 The application is a single Android module whose logic is grouped by responsibility under `ro.nucilandia.profi.bot`, so that the signing scheme, both integrations, the check-in workflow, and the scheduling concerns remain independently testable.
 
 ### Directories
