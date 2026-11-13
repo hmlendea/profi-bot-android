@@ -175,47 +175,72 @@ data class PrizeRecord(
 )
 
 /**
- * Whether a prize identifier is accepted by the bot server.
+ * Whether a prize record identifier is accepted by the bot server.
  *
- * The server validates every recorded prize identifier as a GUID and rejects the prize
- * otherwise, while the coupon identifiers returned by the Profi coupons endpoint are not GUIDs.
- * Prize identifiers are therefore checked before a request is attempted.
+ * The server validates the record identifier with `Guid.TryParse` and rejects the prize
+ * otherwise, while the coupon identifiers returned by the Profi coupons endpoint have the form
+ * `v_13643_10079839`. The two formats never match, which is why the reconciliation cannot compare
+ * them and why a record identifier is always generated.
+ *
+ * @param prizeIdentifier The identifier that a prize record would carry.
+ * @return `true` when the server would accept the identifier.
  */
 fun isRecordablePrizeIdentifier(prizeIdentifier: String): Boolean =
     runCatching { UUID.fromString(prizeIdentifier) }.isSuccess
 
 /**
- * Builds a prize record when the coupon lookup does not find the won prize.
+ * Builds the prize record that is submitted to the bot server for a won game.
  *
- * The server validates the prize identifier as a GUID and discards the prize otherwise, so a
- * fallback record is created only from an identifier that is already a GUID. The reference
- * client instead invents a random identifier, which the server rejects, so that behaviour is
- * deliberately not reproduced.
+ * The server validates the record identifier with `Guid.TryParse`, while the Profi coupons
+ * endpoint returns identifiers such as `v_13643_10079839`. A coupon identifier can therefore
+ * never be recorded, which is why the server's prize store contains only GUID identifiers and why
+ * the reference client generates one. The title and expiration date are taken from the most
+ * recently activated coupon when one is available, because that data is accurate, and are
+ * otherwise derived from the game URL.
  */
-object FallbackPrizeFactory {
+object WonPrizeFactory {
 
     private const val EXPIRATION_DAYS = 7L
-    private const val UNKNOWN_PRIZE_TITLE = "Unknown prize"
+    private const val DEFAULT_QUANTITY = 1
 
     /**
-     * Builds a fallback prize record for a prize that the server already knows about.
+     * Builds the prize record for a won game.
      *
-     * @param prizeIdentifier The prize identifier, which must be a GUID.
+     * @param gameUrl The game URL, whose last path segment carries the prize title.
+     * @param pendingPrize The most recently activated coupon, used for the title and expiration
+     * date when present.
      * @param now The reference time.
-     * @return The fallback prize record, or `null` when the identifier is not a GUID.
+     * @return The prize record.
      */
-    fun build(prizeIdentifier: String, now: OffsetDateTime = OffsetDateTime.now()): PrizeRecord? {
-        val identifier = runCatching { UUID.fromString(prizeIdentifier) }.getOrNull()
-            ?: return null
+    fun build(
+        gameUrl: String,
+        pendingPrize: AvailablePrize? = null,
+        now: OffsetDateTime = OffsetDateTime.now()
+    ): PrizeRecord {
+        val title = pendingPrize?.title?.takeIf { it.isNotBlank() } ?: extractTitle(gameUrl)
+        val expirationDate = pendingPrize
+            ?.expirationDate
+            ?.takeIf { it.isNotBlank() }
+            ?: now.plusDays(EXPIRATION_DAYS).toString()
 
         return PrizeRecord(
-            identifier = identifier.toString(),
-            title = UNKNOWN_PRIZE_TITLE,
-            expirationDate = now.plusDays(EXPIRATION_DAYS).toString(),
-            quantity = FALLBACK_QUANTITY,
-            wasDerivedFromFallback = true
+            identifier = UUID.randomUUID().toString(),
+            title = title,
+            expirationDate = expirationDate,
+            quantity = pendingPrize?.quantity ?: DEFAULT_QUANTITY,
+            wasDerivedFromFallback = pendingPrize == null
         )
     }
+
+    /**
+     * Builds a prize record when the coupon lookup does not find the won prize.
+     *
+     * @param gameUrl The game URL, whose last path segment carries the prize title.
+     * @param now The reference time.
+     * @return The prize record.
+     */
+    fun build(gameUrl: String, now: OffsetDateTime = OffsetDateTime.now()): PrizeRecord =
+        build(gameUrl = gameUrl, pendingPrize = null, now = now)
 
     /**
      * Derives the prize title from a game URL.

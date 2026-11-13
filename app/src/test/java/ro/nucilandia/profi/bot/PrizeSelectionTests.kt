@@ -9,8 +9,8 @@ import org.junit.Test
 import ro.nucilandia.profi.bot.lobyco.dto.CampaignContent
 import ro.nucilandia.profi.bot.lobyco.dto.Coupon
 import ro.nucilandia.profi.bot.loyalty.AvailablePrize
-import ro.nucilandia.profi.bot.loyalty.FallbackPrizeFactory
 import ro.nucilandia.profi.bot.loyalty.PendingPrize
+import ro.nucilandia.profi.bot.loyalty.WonPrizeFactory
 import ro.nucilandia.profi.bot.loyalty.isRecordablePrizeIdentifier
 import java.time.OffsetDateTime
 
@@ -121,7 +121,7 @@ class PrizeSelectionTests {
 
     @Test
     fun `the fallback title derives from the game URL`() {
-        val title = FallbackPrizeFactory.extractTitle(
+        val title = WonPrizeFactory.extractTitle(
             "https://gameplay.profi.lobyco.net/2808-03092026-felix-fantastic-somon-85g"
         )
 
@@ -130,7 +130,7 @@ class PrizeSelectionTests {
 
     @Test
     fun `the fallback title ignores the query string`() {
-        val title = FallbackPrizeFactory.extractTitle(
+        val title = WonPrizeFactory.extractTitle(
             "https://gameplay.profi.lobyco.net/2808-03092026-cafea-braziliana?win=true&redirectUrl=x"
         )
 
@@ -138,42 +138,54 @@ class PrizeSelectionTests {
     }
 
     @Test
-    fun `the fallback prize expires seven days after the win`() {
-        val prize = FallbackPrizeFactory.build(GUID_IDENTIFIER, now)
+    fun `the fallback prize derives its title and expiration from the game URL`() {
+        val prize = WonPrizeFactory.build("https://gameplay.profi.lobyco.net/2808-03092026-cafea-braziliana", now = now)
 
-        assertNotNull(prize)
-        assertTrue(prize!!.wasDerivedFromFallback)
+        assertTrue(prize.wasDerivedFromFallback)
+        assertEquals("Cafea Braziliana", prize.title)
         assertEquals(1, prize.quantity)
         assertEquals(now.plusDays(7), OffsetDateTime.parse(prize.expirationDate))
     }
 
     @Test
-    fun `the fallback prize keeps the identifier the server knows`() {
-        val prize = FallbackPrizeFactory.build(GUID_IDENTIFIER, now)
+    fun `the prize identifier is always a GUID the server accepts`() {
+        // The server validates the record identifier with Guid.TryParse, while coupon
+        // identifiers look like v_13643_10079839, so a generated identifier is always used.
+        val prize = WonPrizeFactory.build("https://gameplay.profi.lobyco.net/cafea", now = now)
 
-        assertEquals(GUID_IDENTIFIER, prize?.identifier)
+        assertTrue(isRecordablePrizeIdentifier(prize.identifier))
+        assertTrue(isRecordablePrizeIdentifier(WonPrizeFactory.build("x", now = now).identifier))
     }
 
     @Test
-    fun `no fallback prize is built from a coupon identifier`() {
-        // The Profi coupons endpoint returns identifiers such as v_13643_10079839, which the bot
-        // server rejects because it validates prize identifiers as GUIDs.
-        val prize = FallbackPrizeFactory.build("v_13643_10079839", now)
+    fun `the pending coupon supplies the title and expiration when present`() {
+        val pendingPrize = AvailablePrize(
+            identifier = "v_13643_10079839",
+            title = "Nescafe 200 g",
+            expirationDate = "2026-11-20T22:59:00+02:00",
+            quantity = 2
+        )
 
-        assertNull(prize)
+        val prize = WonPrizeFactory.build("https://gameplay.profi.lobyco.net/cafea", pendingPrize, now)
+
+        assertEquals("Nescafe 200 g", prize.title)
+        assertEquals("2026-11-20T22:59:00+02:00", prize.expirationDate)
+        assertEquals(2, prize.quantity)
+        assertFalse(prize.wasDerivedFromFallback)
+        assertTrue(isRecordablePrizeIdentifier(prize.identifier))
     }
 
     @Test
-    fun `a coupon identifier is not recordable as a prize`() {
+    fun `a coupon identifier is not valid as a record identifier`() {
+        // Documents why the coupon identifier cannot be submitted as a prize record identifier.
         assertFalse(isRecordablePrizeIdentifier("v_13643_10079839"))
         assertFalse(isRecordablePrizeIdentifier(""))
         assertFalse(isRecordablePrizeIdentifier("not-a-guid"))
     }
 
     @Test
-    fun `a GUID identifier is recordable as a prize`() {
+    fun `a GUID identifier is valid as a record identifier`() {
         assertTrue(isRecordablePrizeIdentifier(GUID_IDENTIFIER))
-        assertTrue(isRecordablePrizeIdentifier("2b7a4ac4-4f6d-4b3c-9d86-7a8cb0b4b5b1"))
     }
 
     private fun createCoupon(

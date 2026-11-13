@@ -6,10 +6,9 @@ import ro.nucilandia.profi.bot.lobyco.LobycoClient
 import ro.nucilandia.profi.bot.logging.ActivityLogger
 import ro.nucilandia.profi.bot.logging.ActivityLogSeverity
 import ro.nucilandia.profi.bot.loyalty.AvailablePrize
-import ro.nucilandia.profi.bot.loyalty.FallbackPrizeFactory
 import ro.nucilandia.profi.bot.loyalty.PendingPrize
 import ro.nucilandia.profi.bot.loyalty.PrizeRecord
-import ro.nucilandia.profi.bot.loyalty.isRecordablePrizeIdentifier
+import ro.nucilandia.profi.bot.loyalty.WonPrizeFactory
 import ro.nucilandia.profi.bot.network.ApiException
 import ro.nucilandia.profi.bot.network.HttpTransport
 import ro.nucilandia.profi.bot.network.PublicIpAddressResolver
@@ -18,6 +17,7 @@ import ro.nucilandia.profi.bot.time.Timestamps
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.OffsetDateTime
+import java.util.UUID
 import java.util.concurrent.ThreadLocalRandom
 
 /**
@@ -169,31 +169,10 @@ class CheckInWorkflow(
         }
 
         val pendingPrize = PendingPrize.fromCoupons(lobbyClient.getCoupons(), OffsetDateTime.now())
-            ?.let { prize ->
-                PrizeRecord(
-                    identifier = prize.identifier,
-                    title = prize.title,
-                    expirationDate = prize.expirationDate,
-                    quantity = prize.quantity
-                )
-            }
 
-        // The bot server rejects a prize identifier that is not a GUID, so a prize is recorded
-        // only when the identifier can actually be accepted.
-        val prize = pendingPrize ?: run {
-            val identifier = extractPrizeIdentifier(outcome.gameUrl)
-
-            FallbackPrizeFactory.build(identifier)
-        }
-
-        if (prize == null) {
-            logWarning(
-                "The won prize was not recorded because its identifier is not a GUID: " +
-                    "${extractPrizeIdentifier(outcome.gameUrl)}"
-            )
-
-            return
-        }
+        // The server validates the record identifier as a GUID, so a generated identifier is
+        // always used, while the coupon supplies the accurate title and expiration date.
+        val prize = WonPrizeFactory.build(outcome.gameUrl, pendingPrize)
 
         botServerClient.recordPrize(
             baseUrl = settings.serverBaseUrl,
@@ -207,9 +186,6 @@ class CheckInWorkflow(
             accountPassword = account.password
         )
     }
-
-    private fun extractPrizeIdentifier(gameUrl: String): String =
-        FallbackPrizeFactory.extractTitle(gameUrl)
 
     private fun reportAndReconcilePrizes(
         settings: AppSettings,
@@ -236,32 +212,23 @@ class CheckInWorkflow(
     /**
      * Records the prizes that the server does not already know about.
      *
-     * Each prize is recorded independently, because the server rejects an identifier that is not
-     * a GUID and a single rejection must not prevent the remaining prizes from being recorded.
+     * The reconciliation compares JSON strings rather than identifiers, because the coupons
+     * endpoint and the prize store use different identifier formats and comparing them only
+     * makes the comparison look meaningful. The title is carried across so that a prize recorded
+     * here already exists when the game path subsequently records the same win.
      */
     private fun recordMissingPrizes(
         settings: AppSettings,
         account: BotServerAccount,
         missingPrizes: List<AvailablePrize>
     ) {
-        val unrecognisedPrizes = missingPrizes.filterNot { prize ->
-            isRecordablePrizeIdentifier(prize.identifier)
-        }
-
-        if (unrecognisedPrizes.isNotEmpty()) {
-            logWarning(
-                "${unrecognisedPrizes.size} prize(s) were not recorded because the bot server " +
-                    "accepts only GUID prize identifiers."
-            )
-        }
-
-        for (prize in missingPrizes.filter { isRecordablePrizeIdentifier(it.identifier) }) {
+        for (prize in missingPrizes) {
             runCatching {
                 botServerClient.recordPrize(
                     baseUrl = settings.serverBaseUrl,
                     apiKey = settings.apiKey,
                     accountId = account.identifier,
-                    prizeIdentifier = prize.identifier,
+                    prizeIdentifier = UUID.randomUUID().toString(),
                     timestamp = Timestamps.now(),
                     item = prize.title,
                     expirationDate = prize.expirationDate,
