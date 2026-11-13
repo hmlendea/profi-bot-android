@@ -8,6 +8,7 @@ This policy states how suspected vulnerabilities in Profi Bot are reported and h
 - [Reporting a Vulnerability](#reporting-a-vulnerability)
 - [Scope](#scope)
 - [Disclosure Policy](#disclosure-policy)
+- [Automated Security Scanning](#automated-security-scanning)
 - [Safe Harbour](#safe-harbour)
 - [Recognition](#recognition)
 
@@ -54,6 +55,14 @@ This project follows coordinated disclosure:
 2. A remediation plan is prepared and validated.
 3. Public disclosure is published after a fix, mitigation, or agreed risk decision is available.
 4. Credit is attributed in accordance with reporter preference and project policy.
+
+## 🔍 Automated Security Scanning
+
+This repository runs automated security scans on every push, pull request, and weekly schedule. The scan includes:
+- **Vulnerable dependency detection** Submits the resolved Gradle dependency graph so that vulnerable dependencies raise Dependabot alerts
+- **CodeQL static analysis** Performs semantic code analysis to detect security issues in the Kotlin and Java source code
+
+Results are published to the [Security](https://github.com/hmlendea/profi-bot-android/security) tab and the [Actions](https://github.com/hmlendea/profi-bot-android/actions/workflows/security.yml) workflow page.
 
 ## 🧾 Safe Harbour
 

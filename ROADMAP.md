@@ -186,7 +186,7 @@ The live contract was confirmed with throwaway tests that read credentials from 
 | Login, logout, and settings screens | Initial release | The launcher prompts for the server URL, username, password, and API key, and offers logout, interval settings, and a donation action | Complete |
 | Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, both client contracts, the workflow duration budget, the reference call sequence, prize record routing, eligibility classification, the next-day delay, and account selection are covered by 142 deterministic tests | Complete |
 | Signed release artefact | First release | `assembleRelease` signs the APK when an ignored keystore properties file is present, and falls back to an unsigned artefact otherwise | Complete |
-| Repository policy documents | Initial release | The code of conduct, contribution guidelines, security policy, privacy statement, and the Android and GitHub Release workflows exist | Complete |
+| Repository policy documents | Initial release | The code of conduct, contribution guidelines, security policy, privacy statement, and the Android, GitHub Release, and Security workflows exist | Complete |
 
 ## ⚠️ Dependencies and Risks
 
