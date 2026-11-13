@@ -1,0 +1,68 @@
+# Gradle
+.gradle/
+build/
+
+# Kotlin plugin data, see https://kotlinlang.org/docs/whatsnew20.html#new-directory-for-kotlin-data-in-gradle-projects
+.kotlin/
+
+# Local SDK location and machine-specific settings
+local.properties
+
+# Android Studio and IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+captures/
+.externalNativeBuild/
+.cxx/
+out/
+.navigation/
+.fleet/
+
+# Eclipse
+.settings/
+.project
+.classpath
+
+# Build output
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# Signing material
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+keystore.properties
+*.key
+release/
+keystore.properties
+signing.properties
+# Compiled class files
+*.class
+
+# Log files and crash dumps
+*.log
+logs/
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# Patch and merge leftovers
+*.orig
+*.rej
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Environment and secret files
+.env
+.env.*
+!.env.example
+secrets.*

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Profi Bot</string>
+    <string name="settings_title">Settings</string>
+    <string name="login_title">Sign In</string>
+    <string name="server_url_label">Profi Bot Server URL</string>
+    <string name="username_label">Username</string>
+    <string name="password_label">Password</string>
+    <string name="sign_in">Sign In</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="signing_in">Signing in\u2026</string>
+    <string name="donate">\u2665 Donate</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="interval_minutes_label">Interval (minutes)</string>
+    <string name="interval_jitter_label">Maximum random offset (minutes)</string>
+    <string name="run_check_in_now">Run Check-In Now</string>
+    <string name="notification_channel_name">Check-In Status</string>
+    <string name="notification_channel_description">Reports the outcome of the scheduled check-ins</string>
+    <string name="bot_server_api_key_label">Bot Server User API Key</string>
+    <string name="bot_server_api_key_hint">The user API key, not the administrator key.</string>
+    <string name="login_all_fields_required">The server URL, the user name, the password, and the user API key are all required.</string>
+    <string name="login_failed">The sign-in failed. Check the connection details.</string>
+    <string name="login_invalid_credentials">The bot server rejected the API key or the user name.</string>
+    <string name="login_server_url_required">The bot server URL is required.</string>
+    <string name="login_server_url_malformed">The bot server URL is not valid. Include the scheme, for example https://profi.example.com.</string>
+    <string name="login_server_url_unsupported_scheme">The bot server URL must use http or https.</string>
+    <string name="login_server_url_insecure">Cleartext http is allowed only for a private or loopback address. Use https for a public host.</string>
+    <string name="login_server_url_not_a_base_url">Enter the bot server base URL without a path or query.</string>
+    <string name="login_no_accounts">The user has no account registered on the bot server.</string>
+    <string name="donate_page_unavailable">No application can open the donation page.</string>
+    <string name="status_enabled">Status: Enabled</string>
+    <string name="status_disabled">Status: Disabled</string>
+    <string name="check_in_running">Running the check-in\u2026</string>
+    <string name="activity_log_title">Recent Activity</string>
+    <string name="activity_log_empty">No activity has been recorded yet.</string>
+    <string name="clear_activity_log">Clear Activity Log</string>
+    <string name="signed_out">Signed out.</string>
+    <string name="automatic_check_ins">Automatic Check-Ins</string>
+    <string name="interval_summary">Interval: %1$d to %2$d minutes</string>
+    <string name="settings_saved">Settings saved.</string>
+    <string name="settings_intervals_title">Check-In Intervals</string>
+    <string name="settings_connection_title">Connection</string>
+    <string name="settings_activity_title">Activity Log</string>
+    <string name="battery_exemption">Disable Battery Optimisation</string>
+    <string name="battery_exemption_requested">Battery optimisation exemption requested.</string>
+    <string name="last_check_in_time">Completed at %1$s</string>
+    <string name="deferred_to_next_day">The next check-in was deferred to tomorrow, because the server will refuse it until the date changes.</string>
+    <string name="account_selection_label">Account Selection</string>
+    <string-array name="account_selection_options">
+        <item>Random</item>
+        <item>Highest balance</item>
+        <item>Least recently checked in</item>
+    </string-array>
+    <string name="account_selection_hint">The reference client acts on one configured account, while this application discovers every enabled account and picks one per run.</string>
+    <string name="interval_hint">The base interval between check-ins, in minutes.</string>
+    <string name="jitter_hint">The largest offset applied to each interval, in minutes.</string>
+    <string name="invalid_interval">The interval must be between %1$d and %2$d minutes.</string>
+    <string name="invalid_jitter">The maximum offset must be a non-negative number of minutes smaller than the interval.</string>
+    <string name="interval_preview">Effective interval: %1$d to %2$d minutes, so the next check-in falls between %3$s and %4$s.</string>
+    <string name="server_url_hint">For example, https://profi.example.com</string>
+</resources>
