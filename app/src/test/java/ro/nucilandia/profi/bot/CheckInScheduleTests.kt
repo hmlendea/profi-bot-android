@@ -5,6 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import ro.nucilandia.profi.bot.scheduling.CheckInSchedule
 import ro.nucilandia.profi.bot.settings.AppSettings
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlin.random.Random
 
 /**
@@ -107,9 +109,59 @@ class CheckInScheduleTests {
         }
     }
 
+    @Test
+    fun `a deferred run waits until the next day rather than one interval`() {
+        val settings = AppSettings(intervalMinutes = 60, jitterMinutes = 0)
+        // 09:00 in the scheduling zone, so eighteen hours remain until midnight.
+        val now = ZonedDateTime.of(2026, 11, 13, 9, 0, 0, 0, SCHEDULE_ZONE)
+
+        val delay = CheckInSchedule.computeDelayUntilNextDayMinutes(
+            settings = settings,
+            dayStartMinuteOfDay = 0,
+            now = now
+        )
+
+        assertEquals(15 * 60L, delay)
+        assertTrue("The delay $delay did not exceed one interval.", delay > settings.maximumIntervalMinutes)
+    }
+
+    @Test
+    fun `a deferred run just before midnight never targets the past`() {
+        val settings = AppSettings(intervalMinutes = 60, jitterMinutes = 0)
+        val now = ZonedDateTime.of(2026, 11, 13, 23, 59, 30, 0, SCHEDULE_ZONE)
+
+        val delay = CheckInSchedule.computeDelayUntilNextDayMinutes(
+            settings = settings,
+            dayStartMinuteOfDay = 0,
+            now = now
+        )
+
+        assertTrue("The delay $delay was not positive.", delay >= 1L)
+    }
+
+    @Test
+    fun `the next day is measured in the scheduling zone`() {
+        val settings = AppSettings(intervalMinutes = 60, jitterMinutes = 0)
+        // 23:30 UTC is already the next calendar day in the scheduling zone during winter time.
+        val now = ZonedDateTime.of(2026, 11, 13, 23, 30, 0, 0, ZoneId.of("UTC"))
+
+        val delay = CheckInSchedule.computeDelayUntilNextDayMinutes(
+            settings = settings,
+            dayStartMinuteOfDay = 0,
+            now = now
+        )
+
+        // The scheduling zone is two hours ahead in November, so 23:30 UTC is 01:30 on the 14th and
+        // the next day begins in roughly 22 hours and 30 minutes.
+        assertEquals(22 * 60L + 30L, delay)
+    }
+
     private companion object {
         const val RANDOM_SAMPLE_SIZE = 200
         const val DEFAULT_MINIMUM_INTERVAL_MINUTES = 7
         const val DEFAULT_MAXIMUM_INTERVAL_MINUTES = 13
+
+        /** The zone whose calendar day the schedule uses, matching the production constant. */
+        val SCHEDULE_ZONE: ZoneId = ZoneId.of("Europe/Bucharest")
     }
 }

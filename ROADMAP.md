@@ -57,6 +57,11 @@ This roadmap tracks the labour required to complete the Profi Bot Android client
   path records exactly one record under a generated GUID that never carries a coupon identifier.
 - **Planned**: Publish a first release — create a signed release artefact and a GitHub release once PR #1 has merged into `master`.
 - **Complete**: Flow parity with the reference client — the workflow is pinned to the reference `main()` order by a sequence test that asserts all 21 calls, and the audit added the profile probe that the reference performs after authentication and corrected a divergence in how a scan without a payment location is recorded.
+- **Complete**: Daily-reset rescheduling — a refusal that cannot clear before the calendar date
+  changes defers the next attempt to the next day, measured in the `Europe/Bucharest` zone that
+  the bot server and the reference client use, instead of repeating the refusal every interval.
+  A cooldown keeps the ordinary interval, and an unrecognised reason stays transient. Eleven
+  tests cover the classification and the delay.
 - **Complete**: Non-blocking reconciliation wait — the workflow is a set of suspending functions and the five-minute wait uses `delay` rather than `Thread.sleep`, so it holds no thread, and a cancelled worker stops the wait at once. A guard test asserts the wait leaves at least two minutes of the ten-minute worker budget for the surrounding requests.
 
 ## 🧭 Working Context
@@ -82,7 +87,7 @@ The complete check is:
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew clean assembleDebug test lint
 ```
 
-Expected result at the time of writing: the build succeeds, 122 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
+Expected result at the time of writing: the build succeeds, 132 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
 
 ### Reference Material
 
@@ -126,8 +131,17 @@ The live contract was confirmed with throwaway tests that read credentials from 
 ### Mid Term
 
 - Enforce the store operating hours (07:30 to 22:00 Europe/Bucharest) locally so that scheduled runs outside those hours are skipped instead of relying on the server eligibility response.
-- Distinguish terminal eligibility rejections from transient failures, and reschedule terminal cases to the next day rather than the next interval.
-- Add exponential backoff for transient network failures while keeping the account and address cooldowns that the server enforces.
+- Distinguish terminal eligibility rejections from transient failures, and reschedule terminal cases
+  to the next day rather than the next interval. The refusal is classified from the server's own
+  eligibility text, a refusal that is tied to the calendar date or to the account's limits sets
+  a deferral on the result, and the worker then schedules the next day instead of the next
+  interval. An unrecognised reason stays transient, because treating it as terminal would turn
+  an unfamiliar response into a whole day without attempts. Seven tests pin the classification
+  and four pin the next-day delay, including the midnight boundary and the scheduling zone.
+  Only observed on a device for the cooldown case, which correctly keeps the ordinary interval.
+- Add exponential backoff for transient network failures while keeping the account and address
+  cooldowns that the server enforces. Not started; the worker deliberately never retries
+  immediately, and a transient failure currently waits for the ordinary interval.
 - Move credentials from plain shared preferences to `EncryptedSharedPreferences` and document the migration for existing installations.
 - Expose the account selection strategy (random, highest balance, least recently checked) as a setting.
 - Add a per-account and per-day check-in summary derived from the bot server responses.
@@ -157,7 +171,7 @@ The live contract was confirmed with throwaway tests that read credentials from 
 | Verified HMAC signing | Initial release | The Kotlin signer reproduces the server token for all eight signed request shapes, and two are accepted by the live server | Complete |
 | Live contract verification | Initial release | The account, QR, and eligibility endpoints were accepted live, and `POST /CheckIns` is confirmed by recorded device runs | In Progress |
 | Login, logout, and settings screens | Initial release | The launcher prompts for the server URL, username, password, and API key, and offers logout, interval settings, and a donation action | Complete |
-| Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, both client contracts, the workflow duration budget, the reference call sequence, and prize record routing are covered by 122 deterministic tests | Complete |
+| Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, both client contracts, the workflow duration budget, the reference call sequence, prize record routing, eligibility classification, and the next-day delay are covered by 132 deterministic tests | Complete |
 | Signed release artefact | First release | `assembleRelease` signs the APK when an ignored keystore properties file is present, and falls back to an unsigned artefact otherwise | Complete |
 | Repository policy documents | Initial release | The code of conduct, contribution guidelines, security policy, privacy statement, and Android workflow exist | Complete |
 

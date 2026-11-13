@@ -212,6 +212,12 @@ class MainActivity : AppCompatActivity() {
                 if (result.isSuccessful) ActivityLogSeverity.Information else ActivityLogSeverity.Warning
             )
 
+            // A deferred run is the one case in which the schedule moves beyond the next interval, so
+            // it is reported rather than left to the notification alone.
+            if (result.deferToNextDay) {
+                Toast.makeText(this@MainActivity, R.string.deferred_to_next_day, Toast.LENGTH_LONG).show()
+            }
+
             updateInterface()
             Toast.makeText(this@MainActivity, result.message, Toast.LENGTH_LONG).show()
         }

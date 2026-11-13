@@ -296,7 +296,15 @@ class CheckInWorkflow(
         )
 
         if (!eligibility.isAllowed) {
-            return CheckInResult.skipped("The check-in is not eligible: ${eligibility.eligibility}")
+            val refusal = classifyEligibility(eligibility.eligibility)
+
+            // A refusal that cannot clear before the calendar date changes is reported so that the
+            // scheduler can skip the remaining intervals of the day, while a cooldown keeps the
+            // ordinary interval.
+            return CheckInResult.skipped(
+                message = "The check-in is not eligible: ${eligibility.eligibility}",
+                deferToNextDay = !isTransientRefusal(refusal)
+            )
         }
 
         val scanOutcome = lobbyClient.scanQrCode(qrCodeIdentifier)

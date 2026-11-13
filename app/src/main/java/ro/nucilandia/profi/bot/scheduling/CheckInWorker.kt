@@ -57,7 +57,11 @@ class CheckInWorker(
         val currentSettings = SettingsManager.getSettings()
 
         if (currentSettings.hasCredentials && currentSettings.schedulingEnabled) {
-            CheckInScheduler.scheduleNextRandomised(applicationContext, currentSettings)
+            if (result.deferToNextDay) {
+                CheckInScheduler.scheduleNextDay(applicationContext, currentSettings)
+            } else {
+                CheckInScheduler.scheduleNextRandomised(applicationContext, currentSettings)
+            }
         }
 
         return Result.success()

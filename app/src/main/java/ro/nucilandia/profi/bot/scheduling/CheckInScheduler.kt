@@ -94,6 +94,20 @@ object CheckInScheduler {
     }
 
     /**
+     * Schedules the first check-in of the next calendar day.
+     *
+     * This is used when the bot server refused the check-in for a reason that cannot clear before the
+     * date changes, so that the remaining intervals of the day do not repeat a refusal that is known
+     * in advance.
+     *
+     * @param context Any application context.
+     * @param settings The current settings.
+     */
+    fun scheduleNextDay(context: Context, settings: AppSettings) {
+        scheduleNext(context, CheckInSchedule.computeDelayUntilNextDayMinutes(settings))
+    }
+
+    /**
      * Cancels any pending check-in work.
      *
      * @param context Any application context.
