@@ -175,12 +175,14 @@ data class PrizeRecord(
 )
 
 /**
- * Whether a prize record identifier is accepted by the bot server.
+ * Whether a prize record identifier is a GUID and therefore accepted by the bot server.
  *
- * The server validates the record identifier with `Guid.TryParse` and rejects the prize
- * otherwise, while the coupon identifiers returned by the Profi coupons endpoint have the form
- * `v_13643_10079839`. The two formats never match, which is why the reconciliation cannot compare
- * them and why a record identifier is always generated.
+ * The reference `play_game` invents an identifier with `uuid4` when it records a win, while the
+ * reconciliation path forwards the identifier that the coupons endpoint reported, which has the
+ * form `v_13643_10079839`. The server validates a recorded identifier with `Guid.TryParse` and
+ * rejects anything else, so only the game path can produce a record the server will store. The
+ * two identifier namespaces never overlap, which is why reconciliation can never match a coupon
+ * against a stored prize.
  *
  * @param prizeIdentifier The identifier that a prize record would carry.
  * @return `true` when the server would accept the identifier.
@@ -191,12 +193,14 @@ fun isRecordablePrizeIdentifier(prizeIdentifier: String): Boolean =
 /**
  * Builds the prize record that is submitted to the bot server for a won game.
  *
- * The server validates the record identifier with `Guid.TryParse`, while the Profi coupons
- * endpoint returns identifiers such as `v_13643_10079839`. A coupon identifier can therefore
- * never be recorded, which is why the server's prize store contains only GUID identifiers and why
- * the reference client generates one. The title and expiration date are taken from the most
- * recently activated coupon when one is available, because that data is accurate, and are
- * otherwise derived from the game URL.
+ * This reproduces the reference `play_game` behaviour:
+ * - the identifier is always a fresh `uuid4`, because the server rejects anything that is not a
+ *   GUID and a coupon identifier therefore cannot be used;
+ * - the title and expiration date come from the most recently activated coupon when one exists,
+ *   and are otherwise derived from the game URL with an expiration seven days ahead.
+ *
+ * Only this path records a prize that the server will accept, so it is the only path that may
+ * reach `POST /Prizes`.
  */
 object WonPrizeFactory {
 

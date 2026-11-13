@@ -82,7 +82,7 @@ object SettingsManager {
     private const val PREFERENCES_NAME = "ProfiBotPrefs"
     private const val SETTINGS_KEY = "settings"
 
-    private lateinit var sharedPreferences: SharedPreferences
+    private var sharedPreferences: SharedPreferences? = null
     private val gson = Gson()
 
     /**
@@ -98,11 +98,11 @@ object SettingsManager {
     /**
      * Reads the persisted settings.
      *
-     * @return The stored settings, or defaults when nothing has been saved or the stored value
-     * cannot be parsed.
+     * @return The stored settings, or defaults when nothing has been saved, when the stored value
+     * cannot be parsed, or when the manager has not been initialised.
      */
     fun getSettings(): AppSettings {
-        val json = sharedPreferences.getString(SETTINGS_KEY, null) ?: return AppSettings()
+        val json = sharedPreferences?.getString(SETTINGS_KEY, null) ?: return AppSettings()
 
         return try {
             gson.fromJson(json, AppSettings::class.java) ?: AppSettings()
@@ -119,12 +119,12 @@ object SettingsManager {
      * @param settings The settings to store.
      */
     fun saveSettings(settings: AppSettings) {
-        sharedPreferences.edit().putString(SETTINGS_KEY, gson.toJson(settings)).apply()
+        sharedPreferences?.edit()?.putString(SETTINGS_KEY, gson.toJson(settings))?.apply()
     }
 
     /** Removes every persisted setting, which signs the user out. */
     fun clearSettings() {
-        sharedPreferences.edit().clear().apply()
+        sharedPreferences?.edit()?.clear()?.apply()
     }
 
     /**
@@ -147,9 +147,9 @@ object SettingsManager {
      * Reads a raw preference value.
      *
      * @param key The preference key.
-     * @return The stored value, or `null` when it is absent.
+     * @return The stored value, or `null` when it is absent or the manager is uninitialised.
      */
-    fun readRawValue(key: String): String? = sharedPreferences.getString(key, null)
+    fun readRawValue(key: String): String? = sharedPreferences?.getString(key, null)
 
     /**
      * Writes a raw preference value.
@@ -158,7 +158,7 @@ object SettingsManager {
      * @param value The value to store.
      */
     fun writeRawValue(key: String, value: String) {
-        sharedPreferences.edit().putString(key, value).apply()
+        sharedPreferences?.edit()?.putString(key, value)?.apply()
     }
 
     private const val TAG = "SettingsManager"

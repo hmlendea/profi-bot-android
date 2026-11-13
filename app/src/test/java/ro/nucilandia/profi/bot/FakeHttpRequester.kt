@@ -38,6 +38,7 @@ data class RecordedRequest(
 class FakeHttpRequester : HttpRequester {
 
     private val responses = mutableListOf<PlannedResponse>()
+    private val stubs = mutableMapOf<String, PlannedResponse>()
     private val recorded = mutableListOf<RecordedRequest>()
     private val unplanned = mutableListOf<String>()
 
@@ -57,7 +58,8 @@ class FakeHttpRequester : HttpRequester {
      * Plans a response for the next unmatched request.
      *
      * Responses are consumed in the order they were planned, so a test can script a sequence
-     * such as an authorisation chain.
+     * such as an authorisation chain. Prefer [stub] when the response depends on the endpoint
+     * rather than on the order, because a queue silently misaligns when a step is inserted.
      *
      * @param statusCode The response status code.
      * @param body The response body.
@@ -82,6 +84,30 @@ class FakeHttpRequester : HttpRequester {
      */
     fun planJson(body: String): FakeHttpRequester = planResponse(200, body)
 
+    /**
+     * Stubs a response for a URL.
+     *
+     * A stub is never consumed, so it is independent of the order in which the workflow issues
+     * its requests. The key is matched against the whole request URL first, then as a substring,
+     * and the longest matching substring wins. Keying a stub by the whole URL is therefore the
+     * only way to address an endpoint whose path is a prefix of another, such as `/Prizes` and
+     * `/Prizes/report-available`.
+     *
+     * @param urlFragment The whole URL or a fragment that identifies the endpoint.
+     * @param body The response body.
+     * @param statusCode The response status code.
+     * @return This requester, to allow chaining.
+     */
+    fun stub(
+        urlFragment: String,
+        body: String,
+        statusCode: Int = 200
+    ): FakeHttpRequester {
+        stubs[urlFragment] = PlannedResponse(statusCode, body, null)
+
+        return this
+    }
+
     override fun execute(
         url: String,
         method: String,
@@ -98,7 +124,13 @@ class FakeHttpRequester : HttpRequester {
             )
         )
 
-        val planned = responses.removeFirstOrNull()
+        val stub = stubs[url] ?: stubs
+            .filterKeys { fragment -> url.contains(fragment) }
+            .maxByOrNull { entry -> entry.key.length }
+            ?.value
+
+        val planned = stub
+            ?: responses.removeFirstOrNull()
             ?: run {
                 unplanned.add("$method $url")
                 throw ApiException("No response was planned for $method $url.")

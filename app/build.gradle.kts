@@ -59,6 +59,15 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    testOptions {
+        unitTests {
+            // The activity log and the settings store use android.util.Log for diagnostics. The
+            // default stubs throw for every call, which would make a workflow test fail for a
+            // reason unrelated to the behaviour under test.
+            isReturnDefaultValues = true
+        }
+    }
 }
 
 dependencies {

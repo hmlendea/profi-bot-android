@@ -53,6 +53,8 @@ An Android application that automatically performs Profi loyalty check-ins on th
 - Selects a random enabled account belonging to the authenticated bot server user for every cycle.
 - Reproduces the reference Profi Bot workflow, namely account credential retrieval, a random QR code, authentication, balance reporting, the daily game, prize reconciliation, collectible-card activation, coupon activation, eligibility verification, and the QR check-in.
 - Reports the available balance, the lifetime balance, check-in attempts, and won prizes back to the bot server.
+- Reports the available prizes so that the server can reconcile them, but records a won prize only
+  when the game was actually won, because the server sends a win notification for every record.
 - Runs unattended in the background, including after a reboot or an application update.
 - Restores the schedule automatically and reports the outcome of every run through a notification.
 - Collects the server URL, user name, password, and API key on a sign-in screen, and offers a sign-out action that also cancels the schedule.

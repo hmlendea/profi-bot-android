@@ -17,9 +17,8 @@ import ro.nucilandia.profi.bot.time.Timestamps
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.OffsetDateTime
-import java.util.UUID
-import kotlinx.coroutines.delay
 import java.util.concurrent.ThreadLocalRandom
+import kotlinx.coroutines.delay
 
 /**
  * Executes one complete account workflow, reproducing the reference `profi-bot` client.
@@ -239,36 +238,16 @@ class CheckInWorkflow(
         val missingPrizeIds = availablePrizeIds.toSet() - response.availablePrizeIds.toSet()
         val missingPrizes = availablePrizes.filter { missingPrizeIds.contains(it.identifier) }
 
-        recordMissingPrizes(settings, account, missingPrizes)
-    }
-
-    /**
-     * Records the prizes that the server does not already know about.
-     *
-     * The reconciliation compares JSON strings rather than identifiers, because the coupons
-     * endpoint and the prize store use different identifier formats and comparing them only
-     * makes the comparison look meaningful. The title is carried across so that a prize recorded
-     * here already exists when the game path subsequently records the same win.
-     */
-    private suspend fun recordMissingPrizes(
-        settings: AppSettings,
-        account: BotServerAccount,
-        missingPrizes: List<AvailablePrize>
-    ) {
-        for (prize in missingPrizes) {
-            runStepSkippingFailure("A prize could not be recorded") {
-                botServerClient.recordPrize(
-                    baseUrl = settings.serverBaseUrl,
-                    apiKey = settings.apiKey,
-                    accountId = account.identifier,
-                    prizeIdentifier = UUID.randomUUID().toString(),
-                    timestamp = Timestamps.now(),
-                    item = prize.title,
-                    expirationDate = prize.expirationDate,
-                    quantity = prize.quantity,
-                    accountPassword = account.password
-                )
-            }
+        if (missingPrizes.isNotEmpty()) {
+            // The reference records these, but the identifiers it forwards come from the coupons
+            // endpoint, so the server rejects every one of them. Reproducing that call therefore
+            // sends no usable record and only churns the request. The difference is recorded here
+            // so that the omission is deliberate rather than an oversight.
+            ActivityLogger.log(
+                "${missingPrizes.size} prize(s) were reported but are not recorded, because the " +
+                    "bot server stores only game prizes.",
+                ActivityLogSeverity.Information
+            )
         }
     }
 
