@@ -9,6 +9,12 @@ import com.google.gson.Gson
  *
  * Passwords, API keys, and other credentials are kept in this file and are therefore excluded
  * from Android backup and device transfer, which the manifest declares.
+ *
+ * The default interval is ten minutes with a maximum random offset of three minutes, so a
+ * scheduled check-in falls between seven and thirteen minutes after the previous one. Note that
+ * the bot server also caps how many check-ins an account may perform per calendar day, which the
+ * default server configuration sets to five; the eligible attempts therefore stop for the rest
+ * of the day once that cap is reached, however short the interval is.
  */
 data class AppSettings(
     var serverBaseUrl: String = "",
@@ -49,8 +55,8 @@ data class AppSettings(
     }
 
     companion object {
-        const val DEFAULT_INTERVAL_MINUTES = 60
-        const val DEFAULT_JITTER_MINUTES = 10
+        const val DEFAULT_INTERVAL_MINUTES = 10
+        const val DEFAULT_JITTER_MINUTES = 3
         const val MINIMUM_ALLOWED_INTERVAL_MINUTES = 5
         const val MAXIMUM_ALLOWED_INTERVAL_MINUTES = 1440
         const val MAXIMUM_ALLOWED_JITTER_MINUTES = 720

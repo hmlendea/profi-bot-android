@@ -13,12 +13,13 @@
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="interval_minutes_label">Interval (minutes)</string>
-    <string name="interval_jitter_label">Random jitter (minutes)</string>
+    <string name="interval_jitter_label">Maximum random offset (minutes)</string>
     <string name="run_check_in_now">Run Check-In Now</string>
     <string name="notification_channel_name">Check-In Status</string>
     <string name="notification_channel_description">Reports the outcome of the scheduled check-ins</string>
-    <string name="bot_server_api_key_label">Bot Server API Key</string>
-    <string name="login_all_fields_required">The server URL, username, password, and API key are all required.</string>
+    <string name="bot_server_api_key_label">Bot Server User API Key</string>
+    <string name="bot_server_api_key_hint">The user API key, not the administrator key.</string>
+    <string name="login_all_fields_required">The server URL, the user name, the password, and the user API key are all required.</string>
     <string name="login_failed">The sign-in failed. Check the connection details.</string>
     <string name="login_invalid_credentials">The bot server rejected the API key or the user name.</string>
     <string name="login_no_accounts">The user has no account registered on the bot server.</string>
@@ -40,9 +41,9 @@
     <string name="battery_exemption_requested">Battery optimisation exemption requested.</string>
     <string name="last_check_in_time">Completed at %1$s</string>
     <string name="interval_hint">The base interval between check-ins, in minutes.</string>
-    <string name="jitter_hint">Random variation applied to each interval, in minutes.</string>
+    <string name="jitter_hint">The largest offset applied to each interval, in minutes.</string>
     <string name="invalid_interval">The interval must be between %1$d and %2$d minutes.</string>
-    <string name="invalid_jitter">The jitter must be a non-negative number of minutes smaller than the interval.</string>
+    <string name="invalid_jitter">The maximum offset must be a non-negative number of minutes smaller than the interval.</string>
     <string name="interval_preview">Effective interval: %1$d to %2$d minutes, so the next check-in falls between %3$s and %4$s.</string>
     <string name="server_url_hint">For example, https://profi.example.com</string>
 </resources>

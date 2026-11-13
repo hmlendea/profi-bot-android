@@ -48,7 +48,7 @@ An Android application that automatically performs Profi loyalty check-ins on th
 
 ## ✨ Capabilities
 
-- Performs a complete check-in cycle on a randomised schedule, every configured interval plus or minus a configurable jitter.
+- Performs a complete check-in cycle on a randomised schedule, every configured interval plus or minus a random offset of up to the configured maximum.
 - Selects a random enabled account belonging to the authenticated bot server user for every cycle.
 - Reproduces the reference Profi Bot workflow, namely account credential retrieval, a random QR code, authentication, balance reporting, the daily game, prize reconciliation, collectible-card activation, coupon activation, eligibility verification, and the QR check-in.
 - Reports the available balance, the lifetime balance, check-in attempts, and won prizes back to the bot server.
@@ -63,17 +63,18 @@ Install the application, open it, and complete the sign-in screen:
 
 1. Enter the base URL of the Profi Bot Server, for example `https://profi.example.com`.
 2. Enter the bot server user name and password.
-3. Enter the bot server user API key.
+3. Enter the bot server user API key. This is the user key, taken from `securitySettings.userApiKey` on the server; the administrator key is rejected, because every endpoint used by the application is bound to the user key.
 4. Tap **Sign In**. The credentials are verified against the bot server before they are stored.
 
-The main screen then reports the scheduling state and the most recent check-in. Tap **Settings** to review or change the interval, the random jitter, and the connection details, and use the switch on the main screen to enable or disable the automatic check-ins.
+The main screen then reports the scheduling state and the most recent check-in. Tap **Settings** to review or change the interval, the maximum random offset, and the connection details, and use the switch on the main screen to enable or disable the automatic check-ins.
 
 ## ⚠️ Known Limitations
 
 - The application requires a self-hosted Profi Bot Server that already holds the accounts and QR codes; it does not create or manage them.
-- Signing in requires both the bot server user password and the user API key configured on the server.
+- Signing in requires both the bot server user password and the user API key configured on the server. The administrator API key is not accepted, because every endpoint the application uses is bound to the user key.
 - The credentials are stored in the private shared preferences of the application, which are not encrypted. They are excluded from Android backup and device transfer.
 - A successful check-in retains the workflow for five minutes before the balances are refreshed, because Profi reconciles the check-in balance asynchronously.
+- The bot server caps how many check-ins a single account may perform per calendar day in the `Europe/Bucharest` time zone, and the default server configuration allows five. A ten-minute interval therefore succeeds for roughly the first hour of the day and is then rejected with `DisallowedDueToAccountExceedingDailyLimit` until the day changes, while the earlier workflow stages continue to run. Raise the interval or the cap to match the intended behaviour.
 - The public IP address reported with every check-in is resolved through a third-party service and falls back to a placeholder address when it cannot be resolved.
 - Scheduled work is subject to Android background restrictions, so a check-in may be delayed while the device is idle or battery-optimised.
 - Profi and Lobyco control the external APIs used by the application, so route, response, or authentication changes can interrupt functionality.
@@ -118,8 +119,8 @@ The subsequent settings are recognised:
 | Connection | `username` | `string` | — | Yes | Bot server user name that owns the accounts. |
 | Connection | `password` | `string` | — | Yes | Bot server user password, sent when the sign-in is verified. |
 | Connection | `apiKey` | `string` | — | Yes | Bot server user API key used as the bearer token of every request. |
-| Scheduling | `intervalMinutes` | `integer` | `60` | Yes | Base interval between check-ins, between 5 and 1440 minutes. |
-| Scheduling | `jitterMinutes` | `integer` | `10` | Yes | Uniform random variation applied to each interval, between 0 and 720 minutes. |
+| Scheduling | `intervalMinutes` | `integer` | `10` | Yes | Base interval between check-ins, between 5 and 1440 minutes. |
+| Scheduling | `jitterMinutes` | `integer` | `3` | Yes | Largest random offset applied to each interval, between 0 and 720 minutes. |
 | Scheduling | `schedulingEnabled` | `boolean` | `false` | Yes | Enables the automatic check-ins. |
 | Status | `lastCheckInTimestamp` | `long` | `0` | No | Completion time of the most recent check-in. |
 | Status | `lastCheckInSummary` | `string` | — | No | Summary of the most recent check-in. |
@@ -131,7 +132,7 @@ The bot server password, the API key, and the account passwords retrieved from t
 
 ### Validation
 
-The sign-in screen verifies the connection details against the bot server before storing them and reports an error when the user has no registered account. The settings screen validates the interval and the jitter against their allowed ranges and displays the effective interval before saving.
+The sign-in screen verifies the connection details against the bot server before storing them and reports an error when the user has no registered account. The settings screen validates the interval and the maximum random offset against their allowed ranges and displays the effective interval before saving.
 
 ## 🧩 Compatibility
 
@@ -311,6 +312,7 @@ The application is a single Android module whose logic is grouped by responsibil
 | Symptom | Probable Cause | Resolution |
 |---------|----------------|------------|
 | The sign-in fails | The server URL, the user name, the password, or the API key is incorrect, or the server is unreachable. | Verify the values against the bot server configuration and confirm that the URL is reachable from the device. |
+| The sign-in fails although the API key looks right | The administrator key was supplied instead of the user key. | Use the user key, taken from `securitySettings.userApiKey`; the two keys are separate secrets with no access hierarchy. |
 | The sign-in reports that no accounts are registered | The user owns no enabled accounts on the bot server. | Register an account for the user through the bot server administration endpoints. |
 | No check-in runs | The automatic check-ins are disabled, or the schedule was cancelled by signing out. | Enable the switch on the main screen and confirm that the connection details are still stored. |
 | The check-in result says that the attempt is not eligible | The server rejected the attempt because of a balance limit, a cooldown, a daily cap, or the store opening hours. | Read the reported eligibility reason and increase the interval so that it exceeds the server cooldowns. |

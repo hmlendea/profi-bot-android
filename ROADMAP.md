@@ -51,7 +51,7 @@ The complete check is:
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew clean assembleDebug test lint
 ```
 
-Expected result at the time of writing: the build succeeds, 54 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
+Expected result at the time of writing: the build succeeds, 57 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
 
 ### Reference Material
 
@@ -112,11 +112,11 @@ The live contract was confirmed with throwaway tests that read credentials from 
 | Objective | Target Period | Result | Status |
 |-----------|---------------|---------|--------|
 | Faithful port of the reference workflow | Initial release | Account selection, QR retrieval, authentication, balance reporting, game, prizes, cards, coupons, and check-in behave as the Python client does | In Progress |
-| Randomised scheduling | Initial release | A check-in runs every `interval` plus or minus `jitter` minutes, rescheduled after every attempt | Complete |
+| Randomised scheduling | Initial release | A check-in runs every `interval` plus or minus a random offset of up to the configured maximum, rescheduled after every attempt | Complete |
 | Verified HMAC signing | Initial release | The Kotlin signer reproduces the server token for all eight signed request shapes, and two are accepted by the live server | Complete |
 | Live contract verification | Initial release | The unsigned account endpoints and the signed QR and eligibility endpoints were exercised against the live bot server and Lobyco services | In Progress |
 | Login, logout, and settings screens | Initial release | The launcher prompts for the server URL, username, password, and API key, and offers logout, interval settings, and a donation action | Complete |
-| Unit-test coverage of pure logic | Initial release | Interval derivation, prize selection, signing, request headers, and settings rules are covered by 54 deterministic tests | Complete |
+| Unit-test coverage of pure logic | Initial release | Interval derivation, prize selection, signing, request headers, and settings rules are covered by 57 deterministic tests | Complete |
 | Signed release artefact | First release | A signed APK is produced through a documented procedure | Planned |
 | Repository policy documents | Initial release | The code of conduct, contribution guidelines, security policy, privacy statement, and Android workflow exist | Complete |
 
@@ -124,6 +124,7 @@ The live contract was confirmed with throwaway tests that read credentials from 
 
 - Profi and Lobyco control the mobile-application APIs — a route, authentication, or response change can break the workflow without notice — mitigate by keeping the endpoint set centralised in the client and covered by tests.
 - The bot server enforces eligibility limits — balance, lifetime balance, account cooldown, address cooldown, and daily caps — an interval shorter than the cooldown wastes attempts — mitigate by validating the configured interval against the documented cooldowns.
+- The default ten-minute interval exceeds the default server cap of five account check-ins per calendar day — eligible attempts therefore stop after the first few runs of the day and resume when the `Europe/Bucharest` date changes — mitigate by choosing an interval whose expected daily run count fits the cap (144 minutes or more for five runs), or by raising the cap for the account. This remains an accepted trade-off because the account cap is a yield control, not a correctness control.
 - The check-in ownership signal is delayed — the reference client waits five minutes before refreshing the balance — a WorkManager worker is stopped after roughly ten minutes of execution — mitigate by re-validating the reconciliation delay against the execution limit.
 - Android background restrictions — Doze and vendor battery managers defer or drop scheduled work — mitigate by using network-constrained WorkManager work and requesting the battery optimisation exemption.
 - A restart or a sign-out can disturb the schedule — the boot receiver and the application object re-arm the schedule, the worker reschedules only while the scheduler is enabled, and signing out deliberately leaves the pending work in place so that it cancels itself once the credentials are gone.

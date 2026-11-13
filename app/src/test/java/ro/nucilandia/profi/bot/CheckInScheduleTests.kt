@@ -13,6 +13,37 @@ import kotlin.random.Random
 class CheckInScheduleTests {
 
     @Test
+    fun `the default settings schedule every ten minutes`() {
+        val settings = AppSettings()
+
+        assertEquals(10, settings.intervalMinutes)
+        assertEquals(3, settings.jitterMinutes)
+    }
+
+    @Test
+    fun `the default schedule spans seven to thirteen minutes`() {
+        val settings = AppSettings()
+
+        assertEquals(7, settings.minimumIntervalMinutes)
+        assertEquals(13, settings.maximumIntervalMinutes)
+    }
+
+    @Test
+    fun `every default offset stays within three minutes of the interval`() {
+        val settings = AppSettings()
+        val randomSource = Random(seed = 4321)
+
+        repeat(RANDOM_SAMPLE_SIZE) {
+            val delay = CheckInSchedule.computeRandomDelayMinutes(settings, randomSource)
+
+            assertTrue(
+                "The delay $delay exceeded the default offset.",
+                delay in DEFAULT_MINIMUM_INTERVAL_MINUTES..DEFAULT_MAXIMUM_INTERVAL_MINUTES
+            )
+        }
+    }
+
+    @Test
     fun `a positive offset delays the check-in`() {
         val settings = AppSettings(intervalMinutes = 60, jitterMinutes = 10)
 
@@ -78,5 +109,7 @@ class CheckInScheduleTests {
 
     private companion object {
         const val RANDOM_SAMPLE_SIZE = 200
+        const val DEFAULT_MINIMUM_INTERVAL_MINUTES = 7
+        const val DEFAULT_MAXIMUM_INTERVAL_MINUTES = 13
     }
 }
