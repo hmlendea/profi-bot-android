@@ -74,10 +74,10 @@ Facts required to resume this work in a fresh session without rediscovering them
 
 ### Toolchain
 
-- **JDK 17 is mandatory.** The default `java` on this machine is JDK 27, which Gradle 8.7 rejects, so every Gradle invocation must select JDK 17 explicitly:
+- **JDK 17 is mandatory.** The default `java` on this machine is JDK 27, whose version string (`27.0.1.0.3`) the Gradle 8.10.2 and Kotlin 2.0.21 toolchain cannot parse, so the build fails with `IllegalArgumentException: 27.0.1.0.3` before any task runs. The repository pins the daemon to Java 17 through the tracked `gradle/gradle-daemon-jvm.properties` (`toolchainVersion=17`), so a plain `./gradlew <task>` selects JDK 17 automatically and no `JAVA_HOME` override is required:
 
 ```bash
-JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew <task>
+./gradlew <task>
 ```
 
 - **Android SDK** is declared in `local.properties` as `sdk.dir=/home/horatiu/Android/Sdk`, with the API 36 platform and build tools installed. `local.properties` is intentionally ignored by Git and is not tracked.
@@ -88,7 +88,7 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew <task>
 The complete check is:
 
 ```bash
-JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew clean assembleDebug test lint
+./gradlew clean assembleDebug test lint
 ```
 
 Expected result at the time of writing: the build succeeds, 142 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.

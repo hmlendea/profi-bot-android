@@ -205,7 +205,7 @@ For the detailed description of how the application handles privacy and personal
 
 ### Requirements
 
-- JDK 17.
+- JDK 17. The Gradle daemon is pinned to Java 17 through `gradle/gradle-daemon-jvm.properties`, so the build selects it even when a newer JDK is the system default.
 - Android SDK with the API 36 platform and build tools.
 - Android SDK location declared in `local.properties` through the `sdk.dir` property.
 
