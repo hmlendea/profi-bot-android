@@ -41,10 +41,14 @@ class CheckInWorker(
             transport = transport
         )
 
-        val result = runCatching { workflow.run(settings) }
-            .getOrElse { throwable ->
-                CheckInResult.failed(throwable.message ?: throwable.javaClass.simpleName)
-            }
+        val result = try {
+            workflow.run(settings)
+        } catch (exception: kotlinx.coroutines.CancellationException) {
+            // Cancellation must propagate so that WorkManager can stop the worker cleanly.
+            throw exception
+        } catch (exception: Exception) {
+            CheckInResult.failed(exception.message ?: exception.javaClass.simpleName)
+        }
 
         publish(result)
 

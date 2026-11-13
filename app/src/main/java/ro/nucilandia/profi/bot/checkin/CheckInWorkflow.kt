@@ -18,6 +18,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.OffsetDateTime
 import java.util.UUID
+import kotlinx.coroutines.delay
 import java.util.concurrent.ThreadLocalRandom
 
 /**
@@ -51,7 +52,7 @@ class CheckInWorkflow(
      * responsive and the next scheduled run refreshes the balances instead.
      * @return The outcome of the attempt.
      */
-    fun run(settings: AppSettings, waitForReconciliation: Boolean = true): CheckInResult {
+    suspend fun run(settings: AppSettings, waitForReconciliation: Boolean = true): CheckInResult {
         if (!settings.hasCredentials) {
             return CheckInResult.skipped("The bot server credentials are not configured.")
         }
@@ -59,8 +60,11 @@ class CheckInWorkflow(
         val account = selectRandomAccount(settings)
             ?: return CheckInResult.failed("No enabled account is available for this user.")
 
-        val qrCode = runCatching { retrieveRandomQrCode(settings, account) }
-            .getOrElse { throwable -> return CheckInResult.failed(describe(throwable)) }
+        val qrCode = try {
+            retrieveRandomQrCode(settings, account)
+        } catch (exception: ApiException) {
+            return CheckInResult.failed(describe(exception))
+        }
 
         val lobbyClient = LobycoClient(transport)
 
@@ -71,7 +75,7 @@ class CheckInWorkflow(
         }
     }
 
-    private fun selectRandomAccount(settings: AppSettings): BotServerAccount? {
+    private suspend fun selectRandomAccount(settings: AppSettings): BotServerAccount? {
         val accounts = botServerClient
             .getAccounts(settings.serverBaseUrl, settings.apiKey, settings.username)
             .filter { account -> account.isEnabled && account.loginIdentifier != null }
@@ -83,7 +87,7 @@ class CheckInWorkflow(
         return accounts[ThreadLocalRandom.current().nextInt(accounts.size)]
     }
 
-    private fun retrieveRandomQrCode(settings: AppSettings, account: BotServerAccount): String {
+    private suspend fun retrieveRandomQrCode(settings: AppSettings, account: BotServerAccount): String {
         val qrCode = botServerClient.getRandomQrCode(
             baseUrl = settings.serverBaseUrl,
             apiKey = settings.apiKey,
@@ -98,7 +102,7 @@ class CheckInWorkflow(
         return qrCode.identifier
     }
 
-    private fun executeCheckIn(
+    private suspend fun executeCheckIn(
         settings: AppSettings,
         account: BotServerAccount,
         qrCodeIdentifier: String,
@@ -116,22 +120,48 @@ class CheckInWorkflow(
 
         refreshBalances(settings, account, lobbyClient)
 
-        runCatching { playGame(settings, account, lobbyClient) }
-            .onFailure { throwable -> logWarning("The daily game could not be played: ${describe(throwable)}") }
+        runStepSkippingFailure("The daily game could not be played") {
+            playGame(settings, account, lobbyClient)
+        }
 
-        runCatching { reportAndReconcilePrizes(settings, account, lobbyClient) }
-            .onFailure { throwable -> logWarning("The prizes could not be reported: ${describe(throwable)}") }
+        runStepSkippingFailure("The prizes could not be reported") {
+            reportAndReconcilePrizes(settings, account, lobbyClient)
+        }
 
-        runCatching { activateCollectibleCards(lobbyClient) }
-            .onFailure { throwable -> logWarning("The collectible cards could not be activated: ${describe(throwable)}") }
+        runStepSkippingFailure("The collectible cards could not be activated") {
+            activateCollectibleCards(lobbyClient)
+        }
 
-        runCatching { activateCoupons(lobbyClient) }
-            .onFailure { throwable -> logWarning("The coupons could not be activated: ${describe(throwable)}") }
+        runStepSkippingFailure("The coupons could not be activated") {
+            activateCoupons(lobbyClient)
+        }
 
         return performCheckIn(settings, account, qrCodeIdentifier, lobbyClient, waitForReconciliation)
     }
 
-    private fun refreshBalances(
+    /**
+     * Runs one optional workflow step, recording a warning instead of failing the whole run.
+     *
+     * `runCatching` is not usable here because its lambda is not a suspending block, while every
+     * step performs requests through suspending client calls.
+     *
+     * @param failureDescription Prefix of the warning recorded when the step fails.
+     * @param step The step to run.
+     */
+    private suspend fun runStepSkippingFailure(
+        failureDescription: String,
+        step: suspend () -> Unit
+    ) {
+        try {
+            step()
+        } catch (exception: ApiException) {
+            logWarning("$failureDescription: ${describe(exception)}")
+        } catch (exception: java.io.IOException) {
+            logWarning("$failureDescription: ${describe(exception)}")
+        }
+    }
+
+    private suspend fun refreshBalances(
         settings: AppSettings,
         account: BotServerAccount,
         lobbyClient: LobycoClient
@@ -155,7 +185,7 @@ class CheckInWorkflow(
         )
     }
 
-    private fun playGame(
+    private suspend fun playGame(
         settings: AppSettings,
         account: BotServerAccount,
         lobbyClient: LobycoClient
@@ -187,7 +217,7 @@ class CheckInWorkflow(
         )
     }
 
-    private fun reportAndReconcilePrizes(
+    private suspend fun reportAndReconcilePrizes(
         settings: AppSettings,
         account: BotServerAccount,
         lobbyClient: LobycoClient
@@ -217,13 +247,13 @@ class CheckInWorkflow(
      * makes the comparison look meaningful. The title is carried across so that a prize recorded
      * here already exists when the game path subsequently records the same win.
      */
-    private fun recordMissingPrizes(
+    private suspend fun recordMissingPrizes(
         settings: AppSettings,
         account: BotServerAccount,
         missingPrizes: List<AvailablePrize>
     ) {
         for (prize in missingPrizes) {
-            runCatching {
+            runStepSkippingFailure("A prize could not be recorded") {
                 botServerClient.recordPrize(
                     baseUrl = settings.serverBaseUrl,
                     apiKey = settings.apiKey,
@@ -235,8 +265,6 @@ class CheckInWorkflow(
                     quantity = prize.quantity,
                     accountPassword = account.password
                 )
-            }.onFailure { throwable ->
-                logWarning("A prize could not be recorded: ${describe(throwable)}")
             }
         }
     }
@@ -265,7 +293,7 @@ class CheckInWorkflow(
         }
     }
 
-    private fun performCheckIn(
+    private suspend fun performCheckIn(
         settings: AppSettings,
         account: BotServerAccount,
         qrCodeIdentifier: String,
@@ -317,14 +345,15 @@ class CheckInWorkflow(
         if (waitForReconciliation) {
             waitForBalanceReconciliation()
 
-            runCatching { refreshBalances(settings, account, lobbyClient) }
-                .onFailure { throwable -> logWarning("The balances could not be refreshed: ${describe(throwable)}") }
+            runStepSkippingFailure("The balances could not be refreshed") {
+                refreshBalances(settings, account, lobbyClient)
+            }
         }
 
         return CheckInResult.succeeded("The check-in was completed for ${account.name ?: account.identifier}.")
     }
 
-    private fun recordCheckIn(
+    private suspend fun recordCheckIn(
         settings: AppSettings,
         account: BotServerAccount,
         qrCodeIdentifier: String,
@@ -345,12 +374,14 @@ class CheckInWorkflow(
         )
     }
 
-    private fun waitForBalanceReconciliation() {
-        try {
-            Thread.sleep(CHECK_IN_RECONCILIATION_MILLIS)
-        } catch (exception: InterruptedException) {
-            Thread.currentThread().interrupt()
-        }
+    /**
+     * Waits for Profi to reconcile the check-in balance.
+     *
+     * The wait suspends rather than blocking, so it does not hold a thread for five minutes
+     * and a cancelled worker stops the wait immediately.
+     */
+    private suspend fun waitForBalanceReconciliation() {
+        delay(CHECK_IN_RECONCILIATION_MILLIS)
     }
 
     private fun formatAmount(amount: Double): String =

@@ -181,7 +181,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun runWorkflow(settings: AppSettings): CheckInResult {
+    private suspend fun runWorkflow(settings: AppSettings): CheckInResult {
         val transport = HttpTransport()
         val workflow = CheckInWorkflow(
             botServerClient = BotServerClient(transport),
@@ -189,8 +189,11 @@ class MainActivity : AppCompatActivity() {
             transport = transport
         )
 
-        return runCatching { workflow.run(settings, waitForReconciliation = false) }
-            .getOrElse { throwable -> CheckInResult.failed(throwable.message ?: throwable.javaClass.simpleName) }
+        return try {
+            workflow.run(settings, waitForReconciliation = false)
+        } catch (exception: Exception) {
+            CheckInResult.failed(exception.message ?: exception.javaClass.simpleName)
+        }
     }
 
     private fun signOut() {

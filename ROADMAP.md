@@ -32,6 +32,7 @@ This roadmap tracks the labour required to complete the Profi Bot Android client
 - **In Progress**: Live verification of the four state-changing endpoints as a group — `POST /CheckIns` is confirmed live, while `PUT /Accounts/balance`, `PUT /Accounts/balance/lifetime`, and `POST /Prizes` rely on the unit contracts plus the observed balance refresh.
 - **In Progress**: Win-path verification — the game is available only on some days, so the prize recording path has not yet run on the device (no target date).
 - **Planned**: Publish a first release — create a signed release artefact and a GitHub release once PR #1 has merged into `master`.
+- **Complete**: Non-blocking reconciliation wait — the workflow is a set of suspending functions and the five-minute wait uses `delay` rather than `Thread.sleep`, so it holds no thread, and a cancelled worker stops the wait at once. A guard test asserts the wait leaves at least two minutes of the ten-minute worker budget for the surrounding requests.
 
 ## 🧭 Working Context
 
@@ -56,7 +57,7 @@ The complete check is:
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew clean assembleDebug test lint
 ```
 
-Expected result at the time of writing: the build succeeds, 112 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
+Expected result at the time of writing: the build succeeds, 114 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
 
 ### Reference Material
 
@@ -79,7 +80,6 @@ The live contract was confirmed with throwaway tests that read credentials from 
 - Verify the full check-in flow on a physical device, including the identity-provider redirect chain, the QR scan, and the bot-server recording calls.
 - Confirm the state-changing endpoints that the device run has not exercised, namely `PUT /Accounts/balance`, `PUT /Accounts/balance/lifetime`, and `POST /Prizes`, together with the win path, which requires a day on which the daily game is offered.
 - Introduce an opt-in live verification source set that runs only when the probe credentials are provided as environment variables; the earlier throwaway probes have been removed.
-- Replace the blocking reconciliation wait with a `CoroutineWorker` `delay`, which suspends instead of holding a thread for five minutes, and assert that the delay fits the WorkManager execution limit.
 - Prompt for the battery optimisation exemption when the user enables automatic check-ins.
 - Substitute plurals for the interval strings that lint flags as pluralisation candidates.
 - Merge pull request #1 so that `master`, the repository default branch, contains the implementation; it currently holds only `LICENSE` and `README.md`.
@@ -122,7 +122,7 @@ The live contract was confirmed with throwaway tests that read credentials from 
 | Verified HMAC signing | Initial release | The Kotlin signer reproduces the server token for all eight signed request shapes, and two are accepted by the live server | Complete |
 | Live contract verification | Initial release | The account, QR, and eligibility endpoints were accepted live, and `POST /CheckIns` is confirmed by recorded device runs | In Progress |
 | Login, logout, and settings screens | Initial release | The launcher prompts for the server URL, username, password, and API key, and offers logout, interval settings, and a donation action | Complete |
-| Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, and both client contracts are covered by 112 deterministic tests | Complete |
+| Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, both client contracts, and the workflow duration budget are covered by 114 deterministic tests | Complete |
 | Signed release artefact | First release | `assembleRelease` signs the APK when an ignored keystore properties file is present, and falls back to an unsigned artefact otherwise | Complete |
 | Repository policy documents | Initial release | The code of conduct, contribution guidelines, security policy, privacy statement, and Android workflow exist | Complete |
 
@@ -131,7 +131,7 @@ The live contract was confirmed with throwaway tests that read credentials from 
 - Profi and Lobyco control the mobile-application APIs — a route, authentication, or response change can break the workflow without notice — mitigate by keeping the endpoint set centralised in the client and covered by tests.
 - The bot server enforces eligibility limits — balance, lifetime balance, account cooldown, address cooldown, and daily caps — an interval shorter than the cooldown wastes attempts — mitigate by validating the configured interval against the documented cooldowns.
 - The default ten-minute interval exceeds the default server cap of five account check-ins per calendar day — eligible attempts therefore stop after the first few runs of the day and resume when the `Europe/Bucharest` date changes — mitigate by choosing an interval whose expected daily run count fits the cap (144 minutes or more for five runs), or by raising the cap for the account. This remains an accepted trade-off because the account cap is a yield control, not a correctness control.
-- The check-in ownership signal is delayed — the reference client waits five minutes before refreshing the balance — a WorkManager worker is stopped after roughly ten minutes of execution — mitigate by re-validating the reconciliation delay against the execution limit.
+- The check-in ownership signal is delayed — the reference client waits five minutes before refreshing the balance — a WorkManager worker is stopped shortly after ten minutes of execution — the wait now suspends, a cancelled worker stops it immediately, and a guard test asserts at least two minutes of the budget remains for the requests.
 - Android background restrictions — Doze and vendor battery managers defer or drop scheduled work — mitigate by using network-constrained WorkManager work and requesting the battery optimisation exemption.
 - A restart or a sign-out can disturb the schedule — the boot receiver and the application object re-arm the schedule, the worker reschedules only while the scheduler is enabled, and signing out deliberately leaves the pending work in place so that it cancels itself once the credentials are gone.
 - The bot server validates every prize record identifier with `Guid.TryParse`, while the Profi coupons endpoint returns identifiers in the form `v_13643_10079839` — the two formats never match, so a prize cannot be recorded under the identifier that the coupons endpoint reports — mitigate by generating a GUID for every record and by taking the title and expiration date from the coupon instead, which is what the server's own prize store reflects and what the reference client does.
