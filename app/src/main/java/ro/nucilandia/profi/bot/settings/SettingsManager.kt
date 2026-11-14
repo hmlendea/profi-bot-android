@@ -25,6 +25,7 @@ data class AppSettings(
     var intervalMinutes: Int = DEFAULT_INTERVAL_MINUTES,
     var jitterMinutes: Int = DEFAULT_JITTER_MINUTES,
     var schedulingEnabled: Boolean = false,
+    var mobileDataOnly: Boolean = false,
     var accountSelectionStrategy: String = AccountSelectionStrategy.Random.name,
     var lastCheckInTimestamp: Long = 0L,
     var lastCheckInSummary: String = "",

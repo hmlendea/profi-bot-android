@@ -47,6 +47,9 @@
     <string name="last_check_in_time">Completed at %1$s</string>
     <string name="deferred_to_next_day">The next check-in was deferred to tomorrow, because the server will refuse it until the date changes.</string>
     <string name="account_selection_label">Account Selection</string>
+    <string name="mobile_data_only">Restrict Check-Ins to Mobile Data</string>
+    <string name="mobile_data_only_hint">A scheduled check-in is skipped while the device is not connected to mobile data, and it resumes at the next interval once it is.</string>
+    <string name="check_in_restricted_to_mobile_data">The check-in was skipped because the check-ins are restricted to mobile data and %1$s.</string>
     <string-array name="account_selection_options">
         <item>Random</item>
         <item>Highest balance</item>

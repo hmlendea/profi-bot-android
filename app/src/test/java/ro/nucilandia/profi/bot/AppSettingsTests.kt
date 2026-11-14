@@ -65,6 +65,16 @@ class AppSettingsTests {
     }
 
     @Test
+    fun `the mobile-data restriction is disabled by default`() {
+        assertFalse(AppSettings().mobileDataOnly)
+    }
+
+    @Test
+    fun `the mobile-data restriction is retained when it is set`() {
+        assertTrue(AppSettings(mobileDataOnly = true).mobileDataOnly)
+    }
+
+    @Test
     fun `a check-in that never ran has no completion time`() {
         assertEquals("", AppSettings().formatLastCheckInTimestamp())
     }

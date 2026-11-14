@@ -67,6 +67,12 @@ This roadmap tracks the labour required to complete the Profi Bot Android client
   A cooldown keeps the ordinary interval, and an unrecognised reason stays transient. Eleven
   tests cover the classification and the delay.
 - **Complete**: Non-blocking reconciliation wait — the workflow is a set of suspending functions and the five-minute wait uses `delay` rather than `Thread.sleep`, so it holds no thread, and a cancelled worker stops the wait at once. A guard test asserts the wait leaves at least two minutes of the ten-minute worker budget for the surrounding requests.
+- **Complete**: Mobile-data restriction — the settings screen exposes a switch that skips every
+  check-in while the device is not connected to mobile data. The rule distinguishes mobile data
+  from Wi-Fi, Ethernet, a tunnel that does not expose its underlying transport, and an
+  undetermined connection, and a refused run records an activity-log entry without changing the
+  most recent check-in, without notifying, and while keeping the ordinary randomised interval.
+  Nine tests pin the rule, the transport precedence, the classification, and the default.
 
 ## 🧭 Working Context
 
@@ -91,7 +97,7 @@ The complete check is:
 ./gradlew clean assembleDebug test lint
 ```
 
-Expected result at the time of writing: the build succeeds, 142 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
+Expected result at the time of writing: the build succeeds, 151 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
 
 ### Reference Material
 
@@ -184,7 +190,7 @@ The live contract was confirmed with throwaway tests that read credentials from 
 | Verified HMAC signing | Initial release | The Kotlin signer reproduces the server token for all eight signed request shapes, and two are accepted by the live server | Complete |
 | Live contract verification | Initial release | The account, QR, and eligibility endpoints were accepted live, and `POST /CheckIns` is confirmed by recorded device runs | In Progress |
 | Login, logout, and settings screens | Initial release | The launcher prompts for the server URL, username, password, and API key, and offers logout, interval settings, and a donation action | Complete |
-| Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, both client contracts, the workflow duration budget, the reference call sequence, prize record routing, eligibility classification, the next-day delay, and account selection are covered by 142 deterministic tests | Complete |
+| Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, both client contracts, the workflow duration budget, the reference call sequence, prize record routing, eligibility classification, the next-day delay, account selection, and the mobile-data connection rule are covered by 151 deterministic tests | Complete |
 | Signed release artefact | First release | `assembleRelease` signs the APK when an ignored keystore properties file is present, and falls back to an unsigned artefact otherwise | Complete |
 | Repository policy documents | Initial release | The code of conduct, contribution guidelines, security policy, privacy statement, and the Android and GitHub Release workflows exist | Complete |
 
