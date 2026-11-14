@@ -11,6 +11,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import ro.nucilandia.profi.bot.checkin.AccountSelectionStrategy
 import ro.nucilandia.profi.bot.logging.ActivityLogger
 import ro.nucilandia.profi.bot.scheduling.CheckInScheduler
@@ -35,6 +36,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var etPassword: EditText
     private lateinit var etApiKey: EditText
     private lateinit var spAccountSelection: Spinner
+    private lateinit var swMobileDataOnly: SwitchCompat
     private lateinit var tvIntervalRange: TextView
     private lateinit var lvActivityLog: LinearLayout
     private lateinit var btnBatteryExemption: Button
@@ -71,6 +73,7 @@ class SettingsActivity : AppCompatActivity() {
         etPassword = findViewById(R.id.etPassword)
         etApiKey = findViewById(R.id.etApiKey)
         spAccountSelection = findViewById(R.id.spAccountSelection)
+        swMobileDataOnly = findViewById(R.id.swMobileDataOnly)
         tvIntervalRange = findViewById(R.id.tvIntervalRange)
         lvActivityLog = findViewById(R.id.lvActivityLog)
         btnBatteryExemption = findViewById(R.id.btnBatteryExemption)
@@ -92,6 +95,8 @@ class SettingsActivity : AppCompatActivity() {
         spAccountSelection.setSelection(
             AccountSelectionStrategy.entries.indexOf(settings.resolvedAccountSelectionStrategy)
         )
+
+        swMobileDataOnly.isChecked = settings.mobileDataOnly
 
         updateIntervalRangePreview()
     }
@@ -130,6 +135,7 @@ class SettingsActivity : AppCompatActivity() {
         username = etUsername.text.toString().trim()
         password = etPassword.text.toString()
         apiKey = etApiKey.text.toString().trim()
+        mobileDataOnly = swMobileDataOnly.isChecked
         accountSelectionStrategy = AccountSelectionStrategy.entries
             .getOrElse(spAccountSelection.selectedItemPosition) { AccountSelectionStrategy.Random }
             .name

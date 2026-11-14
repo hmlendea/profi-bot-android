@@ -20,6 +20,8 @@ import ro.nucilandia.profi.bot.checkin.CheckInResult
 import ro.nucilandia.profi.bot.checkin.CheckInWorkflow
 import ro.nucilandia.profi.bot.logging.ActivityLogger
 import ro.nucilandia.profi.bot.logging.ActivityLogSeverity
+import ro.nucilandia.profi.bot.network.ActiveConnectionTypeResolver
+import ro.nucilandia.profi.bot.network.CheckInNetworkPolicy
 import ro.nucilandia.profi.bot.network.HttpTransport
 import ro.nucilandia.profi.bot.network.PublicIpAddressResolver
 import ro.nucilandia.profi.bot.scheduling.CheckInScheduler
@@ -193,6 +195,10 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        if (isBlockedByTheNetworkRestriction(settings)) {
+            return
+        }
+
         btnCheckInNow.isEnabled = false
         Toast.makeText(this, R.string.check_in_running, Toast.LENGTH_SHORT).show()
 
@@ -255,6 +261,34 @@ class MainActivity : AppCompatActivity() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         )
         finish()
+    }
+
+    /**
+     * Refuses a manual run when the configured network restriction excludes the current connection.
+     *
+     * Unlike the scheduled worker, which stays silent, a manual action reports the refusal to the
+     * user, because the user is present and would otherwise see nothing happen.
+     *
+     * @param settings The current settings.
+     * @return `true` when the run was refused, in which case the caller must not continue.
+     */
+    private fun isBlockedByTheNetworkRestriction(settings: AppSettings): Boolean {
+        val connectionType = ActiveConnectionTypeResolver.resolve(this)
+
+        if (CheckInNetworkPolicy.isPermitted(connectionType, settings.mobileDataOnly)) {
+            return false
+        }
+
+        Toast.makeText(
+            this,
+            getString(
+                R.string.check_in_restricted_to_mobile_data,
+                CheckInNetworkPolicy.connectionDescription(connectionType)
+            ),
+            Toast.LENGTH_LONG
+        ).show()
+
+        return true
     }
 
     private fun openDonationPage() {

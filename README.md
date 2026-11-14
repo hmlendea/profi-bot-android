@@ -57,6 +57,7 @@ An Android application that automatically performs Profi loyalty check-ins on th
   when the game was actually won, because the server sends a win notification for every record.
 - Runs unattended in the background, including after a reboot or an application update.
 - Restores the schedule automatically and reports the outcome of every run through a notification.
+- Optionally restricts the check-ins to mobile data, so that no check-in is attempted while the device uses Wi-Fi, Ethernet, or a connection whose kind cannot be determined.
 - Collects the server URL, user name, password, and API key on a sign-in screen, and offers a sign-out action that also cancels the schedule.
 - Keeps a bounded activity log of what the background scheduler did while the application was not open.
 
@@ -69,7 +70,9 @@ Install the application, open it, and complete the sign-in screen:
 3. Enter the bot server user API key. This is the user key, taken from `securitySettings.userApiKey` on the server; the administrator key is rejected, because every endpoint used by the application is bound to the user key.
 4. Tap **Sign In**. The credentials are verified against the bot server before they are stored.
 
-The main screen then reports the scheduling state and the most recent check-in. Tap **Settings** to review or change the interval, the maximum random offset, and the connection details, and use the switch on the main screen to enable or disable the automatic check-ins.
+The main screen then reports the scheduling state and the most recent check-in. Tap **Settings** to review or change the interval, the maximum random offset, the account selection strategy, the mobile-data restriction, and the connection details, and use the switch on the main screen to enable or disable the automatic check-ins.
+
+When the mobile-data restriction is enabled, a run that would otherwise start is skipped while the device is not connected to mobile data. A skipped run is recorded in the activity log without changing the most recent check-in, it is not notified, and the schedule keeps the ordinary randomised interval, so a check-in happens shortly after the device returns to mobile data.
 
 ## ⚠️ Known Limitations
 
@@ -127,6 +130,7 @@ The subsequent settings are recognised:
 | Scheduling | `intervalMinutes` | `integer` | `10` | Yes | Base interval between check-ins, between 5 and 1440 minutes. |
 | Scheduling | `jitterMinutes` | `integer` | `3` | Yes | Largest random offset applied to each interval, between 0 and 720 minutes. |
 | Scheduling | `schedulingEnabled` | `boolean` | `false` | Yes | Enables the automatic check-ins. |
+| Scheduling | `mobileDataOnly` | `boolean` | `false` | Yes | Skips every check-in while the device is not connected to mobile data. |
 | Status | `lastCheckInTimestamp` | `long` | `0` | No | Completion time of the most recent check-in. |
 | Status | `lastCheckInSummary` | `string` | — | No | Summary of the most recent check-in. |
 | Status | `lastCheckInWasSuccessful` | `boolean` | `false` | No | Whether the most recent check-in succeeded. |
@@ -174,7 +178,7 @@ Each check-in then authenticates the selected account against the Lobyco identit
 | Permission | Required | Purpose |
 |------------|----------|---------|
 | `INTERNET` | Yes | Reaches the bot server, the identity provider, and the Profi APIs. |
-| `ACCESS_NETWORK_STATE` | Yes | Allows the scheduled work to wait for connectivity. |
+| `ACCESS_NETWORK_STATE` | Yes | Allows the scheduled work to wait for connectivity and lets the mobile-data restriction read the active connection type. |
 | `POST_NOTIFICATIONS` | No | Reports the outcome of a scheduled check-in on Android 13 and later. |
 | `RECEIVE_BOOT_COMPLETED` | Yes | Restores the schedule after a reboot. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | No | Requests the exemption that stops scheduled work from being deferred, both when automatic check-ins are enabled and from the settings screen. |
