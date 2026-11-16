@@ -53,7 +53,7 @@
     <string-array name="account_selection_options">
         <item>Random</item>
         <item>Highest balance</item>
-        <item>Least recently checked in</item>
+        <item>Least checked in today</item>
     </string-array>
     <string name="account_selection_hint">The reference client acts on one configured account, while this application discovers every enabled account and picks one per run.</string>
     <string name="interval_hint">The base interval between check-ins, in minutes.</string>

@@ -158,11 +158,14 @@ The live contract was confirmed with throwaway tests that read credentials from 
   cooldowns that the server enforces. Not started; the worker deliberately never retries
   immediately, and a transient failure currently waits for the ordinary interval.
 - Move credentials from plain shared preferences to `EncryptedSharedPreferences` and document the migration for existing installations.
-- Expose the account selection strategy (random, highest balance, least recently checked) as a setting; the
+- Expose the account selection strategy (random, highest balance, least checked in) as a setting; the
   strategy is chosen in the settings screen, where the default `Random` reproduces the reference
   client's spread across every enabled account. The selection excludes disabled accounts, accounts
   without a password, and accounts without a login identifier, and an unknown stored strategy name
-  falls back to `Random`. Ten tests pin the selection, the fallback, and the exclusion rules.
+  falls back to `Random`. The least checked in strategy ranks the eligible accounts by their
+  successful check-ins today and picks one at random among the fewest, capped to the top tenth
+  rounded up, so no single account keeps absorbing every run. Twelve tests pin the selection, the
+  candidate pool, the rounding, the fallback, and the exclusion rules.
 - Add a per-account and per-day check-in summary derived from the bot server responses.
 - Allow exporting the recorded activity log for defect reports, with credentials and personal data excluded.
 
