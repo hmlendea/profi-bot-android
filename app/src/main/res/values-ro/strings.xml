@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Profi Bot</string>
+    <string name="settings_title">Set&#259;ri</string>
+    <string name="login_title">Autentificare</string>
+    <string name="server_url_label">URL server Profi Bot</string>
+    <string name="username_label">Nume de utilizator</string>
+    <string name="password_label">Parol&#259;</string>
+    <string name="sign_in">Autentificare</string>
+    <string name="sign_out">Deconectare</string>
+    <string name="signing_in">Se efectueaz&#259; autentificarea&#8230;</string>
+    <string name="donate">&#9829; Doneaz&#259;</string>
+    <string name="save">Salveaz&#259;</string>
+    <string name="cancel">Anuleaz&#259;</string>
+    <string name="interval_minutes_label">Interval (minute)</string>
+    <string name="interval_jitter_label">Abatere aleatorie maxim&#259; (minute)</string>
+    <string name="run_check_in_now">Ruleaz&#259; verificarea acum</string>
+    <string name="notification_channel_name">Starea verific&#259;rii</string>
+    <string name="notification_channel_description">Raporteaz&#259; rezultatul verific&#259;rilor programate</string>
+    <string name="bot_server_api_key_label">Cheia API de utilizator a serverului bot</string>
+    <string name="bot_server_api_key_hint">Cheia API a utilizatorului, nu cheia administratorului.</string>
+    <string name="login_all_fields_required">URL-ul serverului, numele de utilizator, parola &#351;i cheia API de utilizator sunt obligatorii.</string>
+    <string name="login_failed">Autentificarea a e&#351;uat. Verific&#259; detaliile conexiunii.</string>
+    <string name="login_invalid_credentials">Serverul bot a respins cheia API sau numele de utilizator.</string>
+    <string name="login_server_url_required">URL-ul serverului bot este obligatoriu.</string>
+    <string name="login_server_url_malformed">URL-ul serverului bot nu este valid. Include schema, de exemplu https://profi.example.com.</string>
+    <string name="login_server_url_unsupported_scheme">Este necesar ca URL-ul serverului bot s&#259; utilizeze http sau https.</string>
+    <string name="login_server_url_insecure">HTTP necriptat este permis doar pentru o adres&#259; privat&#259; sau local&#259;. Utilizeaz&#259; https pentru un server public.</string>
+    <string name="login_server_url_not_a_base_url">Introdu URL-ul de baz&#259; al serverului bot, f&#259;r&#259; cale sau interogare.</string>
+    <string name="login_no_accounts">Utilizatorul nu are niciun cont &#238;nregistrat pe serverul bot.</string>
+    <string name="donate_page_unavailable">Nicio aplica&#539;ie nu poate deschide pagina de dona&#539;ii.</string>
+    <string name="status_enabled">Stare: activat</string>
+    <string name="status_disabled">Stare: dezactivat</string>
+    <string name="check_in_running">Se ruleaz&#259; verificarea&#8230;</string>
+    <string name="activity_log_title">Activitate recent&#259;</string>
+    <string name="activity_log_empty">Nu a fost &#238;nregistrat&#259; nicio activitate.</string>
+    <string name="clear_activity_log">&#350;terge jurnalul de activitate</string>
+    <string name="signed_out">Deconectat.</string>
+    <string name="automatic_check_ins">Verific&#259;ri automate</string>
+    <string name="interval_summary">Interval: %1$d - %2$d minute</string>
+    <string name="settings_saved">Set&#259;rile au fost salvate.</string>
+    <string name="settings_intervals_title">Intervale de verificare</string>
+    <string name="settings_connection_title">Conexiune</string>
+    <string name="settings_activity_title">Jurnal de activitate</string>
+    <string name="battery_exemption">Dezactiveaz&#259; optimizarea bateriei</string>
+    <string name="battery_exemption_requested">A fost solicitat&#259; exceptarea de la optimizarea bateriei.</string>
+    <string name="last_check_in_time">Finalizat la %1$s</string>
+    <string name="deferred_to_next_day">Urm&#259;toarea verificare a fost am&#226;nat&#259; pentru m&#226;ine, deoarece serverul o va refuza p&#226;n&#259; la modificarea datei.</string>
+    <string name="account_selection_label">Selectarea contului</string>
+    <string name="mobile_data_only">Restric&#539;ioneaz&#259; verific&#259;rile la datele mobile</string>
+    <string name="mobile_data_only_hint">O verificare programat&#259; este omis&#259; c&#226;nd dispozitivul nu este conectat la date mobile &#351;i este reluat&#259; la urm&#259;torul interval dup&#259; reconectare.</string>
+    <string name="check_in_restricted_to_mobile_data">Verificarea a fost omis&#259; deoarece verific&#259;rile sunt restric&#539;ionate la date mobile &#351;i %1$s.</string>
+    <string-array name="account_selection_options">
+        <item>Aleatoriu</item>
+        <item>Sold maxim</item>
+        <item>Cel mai pu&#539;in verificat ast&#259;zi</item>
+    </string-array>
+    <string name="account_selection_hint">Clientul de referin&#539;&#259; utilizeaz&#259; un singur cont configurat, &#238;n timp ce aceast&#259; aplica&#539;ie descoper&#259; toate conturile activate &#351;i alege unul la fiecare rulare.</string>
+    <string name="interval_hint">Intervalul de baz&#259; dintre verific&#259;ri, &#238;n minute.</string>
+    <string name="jitter_hint">Cea mai mare abatere aplicat&#259; fiec&#259;rui interval, &#238;n minute.</string>
+    <string name="invalid_interval">Este necesar ca intervalul s&#259; fie &#238;ntre %1$d &#351;i %2$d minute.</string>
+    <string name="invalid_jitter">Este necesar ca abaterea maxim&#259; s&#259; fie un num&#259;r nenegativ de minute mai mic dec&#226;t intervalul.</string>
+    <string name="interval_preview">Interval efectiv: %1$d - %2$d minute, deci urm&#259;toarea verificare va avea loc &#238;ntre %3$s &#351;i %4$s.</string>
+    <string name="server_url_hint">De exemplu, https://profi.example.com</string>
+</resources>
