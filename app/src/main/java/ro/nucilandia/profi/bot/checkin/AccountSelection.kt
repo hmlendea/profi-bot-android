@@ -1,6 +1,7 @@
 package ro.nucilandia.profi.bot.checkin
 
 import ro.nucilandia.profi.bot.botserver.dto.BotServerAccount
+import kotlin.math.ceil
 
 /**
  * How the workflow chooses which account to act on.
@@ -15,7 +16,12 @@ enum class AccountSelectionStrategy {
     /** Picks the account with the largest available balance. */
     HighestBalance,
 
-    /** Picks the account whose last recorded check-in is the oldest. */
+    /**
+     * Picks a random account among the least checked-in accounts of the current day.
+     *
+     * The candidates are the accounts with the fewest successful check-ins today, capped to the
+     * top tenth of the eligible accounts, rounded up.
+     */
     LeastRecentlyCheckedIn;
 
     companion object {
@@ -65,7 +71,21 @@ fun selectAccount(
         AccountSelectionStrategy.HighestBalance -> eligibleAccounts
             .maxBy { account -> account.balance }
 
-        AccountSelectionStrategy.LeastRecentlyCheckedIn -> eligibleAccounts
-            .minBy { account -> account.lastSuccessfulCheckInTimestamp.orEmpty() }
+        AccountSelectionStrategy.LeastRecentlyCheckedIn -> {
+            val candidateCount = ceil(eligibleAccounts.size * LEAST_CHECKED_IN_CANDIDATE_FRACTION)
+                .toInt()
+                .coerceAtLeast(1)
+            // Shuffling first breaks ties at the pool boundary at random instead of favouring the
+            // order in which the server happened to list the accounts.
+            val candidates = eligibleAccounts
+                .shuffled(randomSource)
+                .sortedBy { account -> account.successfulCheckInsToday }
+                .take(candidateCount)
+
+            candidates[randomSource.nextInt(candidates.size)]
+        }
     }
 }
+
+/** The share of the eligible accounts that form the least-checked-in candidate pool. */
+private const val LEAST_CHECKED_IN_CANDIDATE_FRACTION = 0.1

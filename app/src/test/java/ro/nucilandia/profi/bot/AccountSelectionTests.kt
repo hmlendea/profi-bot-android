@@ -57,30 +57,66 @@ class AccountSelectionTests {
     }
 
     @Test
-    fun `the least recently checked in strategy picks the oldest account`() {
+    fun `the least checked in strategy picks the account with the fewest check-ins today`() {
         val account = selectAccount(
             accounts = listOf(
-                account(identifier = "1", lastCheckIn = "2026-11-13 09:00 +0200"),
-                account(identifier = "2", lastCheckIn = "2026-11-01 07:15 +0200"),
-                account(identifier = "3", lastCheckIn = "2026-11-10 18:30 +0200")
+                account(identifier = "1", checkInsToday = 3),
+                account(identifier = "2", checkInsToday = 0),
+                account(identifier = "3", checkInsToday = 1)
             ),
-            strategy = AccountSelectionStrategy.LeastRecentlyCheckedIn
+            strategy = AccountSelectionStrategy.LeastRecentlyCheckedIn,
+            randomSource = Random(seed = 42)
         )
 
         assertEquals("2", account?.identifier)
     }
 
     @Test
-    fun `an account that has never been checked in is the oldest`() {
-        val account = selectAccount(
-            accounts = listOf(
-                account(identifier = "1", lastCheckIn = "2026-11-13 09:00 +0200"),
-                account(identifier = "2", lastCheckIn = null)
-            ),
-            strategy = AccountSelectionStrategy.LeastRecentlyCheckedIn
-        )
+    fun `the least checked in strategy randomises among the top tenth of the accounts`() {
+        val accounts = (1..20).map { index ->
+            account(identifier = index.toString(), checkInsToday = index - 1)
+        }
+        val randomSource = Random(seed = 9876)
+        val expectedIdentifiers = setOf("1", "2")
+        val selectedIdentifiers = mutableSetOf<String>()
 
-        assertEquals("2", account?.identifier)
+        repeat(200) {
+            val selected = selectAccount(
+                accounts = accounts,
+                strategy = AccountSelectionStrategy.LeastRecentlyCheckedIn,
+                randomSource = randomSource
+            )
+
+            assertTrue(
+                "The selected identifier ${selected?.identifier} was outside the candidate pool.",
+                selected?.identifier in expectedIdentifiers
+            )
+            selected?.identifier?.let { identifier -> selectedIdentifiers.add(identifier) }
+        }
+
+        assertEquals(expectedIdentifiers, selectedIdentifiers)
+    }
+
+    @Test
+    fun `the least checked in candidate pool is rounded up`() {
+        val accounts = (1..11).map { index ->
+            account(identifier = index.toString(), checkInsToday = index - 1)
+        }
+        val randomSource = Random(seed = 9876)
+        val expectedIdentifiers = setOf("1", "2")
+
+        repeat(200) {
+            val selected = selectAccount(
+                accounts = accounts,
+                strategy = AccountSelectionStrategy.LeastRecentlyCheckedIn,
+                randomSource = randomSource
+            )
+
+            assertTrue(
+                "The selected identifier ${selected?.identifier} was outside the candidate pool.",
+                selected?.identifier in expectedIdentifiers
+            )
+        }
     }
 
     @Test
@@ -153,7 +189,7 @@ class AccountSelectionTests {
         balance: Double = 0.0,
         isEnabled: Boolean = true,
         password: String = USER_PASSWORD,
-        lastCheckIn: String? = null,
+        checkInsToday: Int = 0,
         hasLogin: Boolean = true
     ): BotServerAccount = BotServerAccount(
         id = identifier,
@@ -161,7 +197,7 @@ class AccountSelectionTests {
         balance = balance,
         isEnabled = isEnabled,
         emailAddress = if (hasLogin) LOGIN else null,
-        lastSuccessfulCheckInTimestamp = lastCheckIn
+        successfulCheckInsToday = checkInsToday
     )
 
     private companion object {
