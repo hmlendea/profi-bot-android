@@ -32,16 +32,45 @@ jobs:
         VERSION="${VERSION#v}"
         echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
+    - name: Restore release signing configuration
+      env:
+        ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      run: |
+        test -n "$ANDROID_KEYSTORE_BASE64"
+        test -n "$ANDROID_KEYSTORE_PASSWORD"
+        test -n "$ANDROID_KEY_ALIAS"
+        test -n "$ANDROID_KEY_PASSWORD"
+        printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > profi-bot.jks
+        cat > keystore.properties <<EOF
+        storeFile=profi-bot.jks
+        storePassword=$ANDROID_KEYSTORE_PASSWORD
+        keyAlias=$ANDROID_KEY_ALIAS
+        keyPassword=$ANDROID_KEY_PASSWORD
+        EOF
+        chmod 600 profi-bot.jks keystore.properties
+
     - name: Build the release artefact
       run: ./gradlew clean assembleRelease --no-daemon
 
+    - name: Build the debug artefact
+      run: ./gradlew assembleDebug --no-daemon
+
     - name: Name the release artefact
       run: |
-        mv app/build/outputs/apk/release/app-release-unsigned.apk "ProfiBotAndroid_v${{ steps.version.outputs.version }}_unsigned.apk"
+        mv app/build/outputs/apk/release/app-release.apk "ProfiBotAndroid_v${{ steps.version.outputs.version }}.apk"
+
+    - name: Name the debug artefact
+      run: |
+        mv app/build/outputs/apk/debug/app-debug.apk "ProfiBotAndroid_v${{ steps.version.outputs.version }}_debug.apk"
 
     - name: Publish the release asset
       uses: softprops/action-gh-release@v2
       with:
-        files: ProfiBotAndroid_v*_unsigned.apk
+        files: |
+          ProfiBotAndroid_v*.apk
+          ProfiBotAndroid_v*_debug.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -236,13 +236,13 @@ Debug APK:
 
 The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
-Unsigned release APK:
+Release APK:
 
 ```bash
 ./gradlew clean assembleRelease
 ```
 
-The unsigned APK is written to `app/build/outputs/apk/release/app-release-unsigned.apk` and must be signed before installation or distribution.
+The release APK is written to `app/build/outputs/apk/release/app-release.apk`. It is signed when the release signing configuration is present and remains unsigned otherwise, so the build never fails for the absence of signing material.
 
 #### Signing a Release
 
@@ -263,6 +263,8 @@ keyPassword=<the key password>
 ```
 
 With that file present, `./gradlew assembleRelease` produces a signed `app/build/outputs/apk/release/app-release.apk`. Without it, the build still succeeds but emits the unsigned artefact, so a contributor and the continuous-integration workflow never require the signing material. Verify a signed artefact with `apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk`.
+
+The keystore and its passwords must never be committed, and they must never be lost, because Android only accepts an update signed with the same key as the installed application. Keep them in a password manager, and register them as repository secrets so that GitHub Actions signs every release without a local copy being carried between machines.
 
 ### Run
 
@@ -290,12 +292,32 @@ The unit tests are located in `app/src/test`.
 
 ### Continuous Integration
 
-The `Android` workflow builds the debug APK and runs the unit tests on every push and pull request targeting `master`, and the `GitHub Release` workflow builds the unsigned release APK and attaches it to a published release. Reproduce them locally with:
+The `Android` workflow builds the debug APK and runs the unit tests on every push and pull request targeting `master`, and the `GitHub Release` workflow restores the release signing configuration from repository secrets, builds the signed release APK and the debug APK, and attaches both to a published release. Reproduce them locally with:
 
 ```bash
 ./gradlew assembleDebug test
 ./gradlew clean assembleRelease
 ```
+
+The `GitHub Release` workflow reads the signing material from four repository secrets, which are set once and then served to every runner:
+
+| Secret | Contents |
+|--------|----------|
+| `ANDROID_KEYSTORE_BASE64` | The base64-encoded keystore file, produced with `base64 --wrap=0 profi-bot.jks`. |
+| `ANDROID_KEYSTORE_PASSWORD` | The value of `storePassword`. |
+| `ANDROID_KEY_ALIAS` | The value of `keyAlias`. |
+| `ANDROID_KEY_PASSWORD` | The value of `keyPassword`. |
+
+Register them once with an administrative GitHub token, which reads the local `keystore.properties` and the keystore itself so that no credential is typed or displayed:
+
+```bash
+gh secret set ANDROID_KEYSTORE_BASE64 --body "$(base64 --wrap=0 profi-bot.jks)"
+gh secret set ANDROID_KEY_ALIAS --body "$(grep '^keyAlias=' keystore.properties | cut -d= -f2-)"
+gh secret set ANDROID_KEYSTORE_PASSWORD --body "$(grep '^storePassword=' keystore.properties | cut -d= -f2-)"
+gh secret set ANDROID_KEY_PASSWORD --body "$(grep '^keyPassword=' keystore.properties | cut -d= -f2-)"
+```
+
+After that, a release is signed by publishing a GitHub release, and no machine needs a local copy of the keystore beyond the first one.
 
 ### Dependencies
 
@@ -315,7 +337,7 @@ The `Android` workflow builds the debug APK and runs the unit tests on every pus
 | Workflow | Purpose | What it does |
 |----------|---------|--------------|
 | [ Android ](https://github.com/hmlendea/profi-bot-android/blob/master/.github/workflows/android.yml) | Build and test | Checks out the repository, sets up JDK 17 and Gradle, builds the debug APK with `./gradlew assembleDebug`, and runs the unit tests with `./gradlew test`. |
-| [ GitHub Release ](https://github.com/hmlendea/profi-bot-android/blob/master/.github/workflows/github-release.yml) | Publish a release | Runs when a release is published, sets up JDK 17 and Gradle, builds the unsigned release APK with `./gradlew clean assembleRelease`, and uploads it as `ProfiBotAndroid_v[version]_unsigned.apk`. |
+| [ GitHub Release ](https://github.com/hmlendea/profi-bot-android/blob/master/.github/workflows/github-release.yml) | Publish a release | Runs when a release is published, sets up JDK 17 and Gradle, restores the release signing configuration from repository secrets, builds the signed release APK with `./gradlew clean assembleRelease`, builds the debug APK with `./gradlew assembleDebug`, and uploads them as `ProfiBotAndroid_v[version].apk` and `ProfiBotAndroid_v[version]_debug.apk`. |
 
 ## 🗂️ Project Structure
 The application is a single Android module whose logic is grouped by responsibility under `ro.nucilandia.profi.bot`, so that the signing scheme, both integrations, the check-in workflow, and the scheduling concerns remain independently testable.
