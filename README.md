@@ -137,7 +137,7 @@ The subsequent settings are recognised:
 
 ### Secret Management
 
-The bot server password, the API key, and the account passwords retrieved from the server are stored in the private shared preferences of the application. Android backup and device transfer are disabled for the application so that these values are not copied off the device, and the activity log never records them.
+The bot server password, the API key, and the account passwords retrieved from the server are stored in the private shared preferences of the application. Per-account OAuth sessions are stored in separate files in the private application storage. Android backup and device transfer are disabled for the application so that these values are not copied off the device, and the activity log never records them.
 
 ### Validation
 
@@ -165,7 +165,7 @@ The sign-in screen verifies the connection details against the bot server before
 
 The application authenticates against the bot server with the user API key, which is sent as the bearer token of every request together with a stable client identifier, a request identifier, a timestamp, and, for account-scoped operations, an HMAC derived from the account password.
 
-Each check-in then authenticates the selected account against the Lobyco identity provider through the OAuth 2.0 authorization-code flow, and uses the resulting access token for the loyalty operations. The access token is discarded as soon as the workflow finishes and is never written to disk.
+Each check-in authenticates the selected account against the Lobyco identity provider through the OAuth 2.0 authorization-code flow when that account has no usable cached session. The resulting access token is persisted in the private application storage in a separate file for that account and reused on later runs. A profile request validates a cached token before use; an HTTP 401 or 403 response invalidates that account's cache so the next attempt authenticates again.
 
 | Role or Scope | Access | Intended Audience |
 |---------------|--------|-------------------|
@@ -185,7 +185,7 @@ Each check-in then authenticates the selected account against the Lobyco identit
 
 ## 🛡️ Privacy and Data
 
-Profi Bot processes bot server credentials, Profi account credentials, and loyalty data, and it stores the connection details and a bounded activity log on the device.
+Profi Bot processes bot server credentials, Profi account credentials, and loyalty data, and it stores the connection details, per-account session tokens, and a bounded activity log on the device.
 
 For the detailed description of how the application handles privacy and personal data, see the [Privacy Statement](./PRIVACY.md).
 
@@ -194,7 +194,7 @@ For the detailed description of how the application handles privacy and personal
 | Bot server URL, user name, and password | Authenticating against the bot server and retrieving the accounts of the user. | Private shared preferences of the application. | Until the user signs out or changes the settings. | No |
 | Bot server user API key | Authorising every bot server request. | Private shared preferences of the application. | Until the user signs out or changes the settings. | No |
 | Profi account password | Signing the account-scoped bot server requests and authenticating the account. | Retrieved from the bot server for the duration of a workflow. | Until the workflow finishes. | No |
-| OAuth access token | Authorising the loyalty operations of the selected account. | Memory only, during the workflow. | Until the workflow finishes. | No |
+| OAuth access token | Authorising the loyalty operations of the selected account. | Private application storage, one cache file per account, and memory during the workflow. | Until expiry, rejection, sign-out, or uninstall. | No |
 | Balances, check-ins, and prizes | Reporting the account activity to the bot server. | Sent to the bot server; the response values are not persisted locally. | Controlled by the bot server. | No |
 | Public IP address | Recording the network that performed the check-in. | Memory only, cached for the process lifetime. | Until the application process ends. | No |
 | Activity log | Explaining what the background scheduler did. | Private shared preferences of the application. | The most recent 100 entries, until the user clears them. | No |
@@ -203,7 +203,7 @@ For the detailed description of how the application handles privacy and personal
 
 | Platform or Scope | Location | Contents |
 |-------------------|----------|----------|
-| Android application storage | Private shared preferences `ProfiBotPrefs` | Connection details, scheduling settings, the most recent check-in, and the activity log. Clearing them through **Sign Out** removes every stored value. |
+| Android application storage | Private shared preferences `ProfiBotPrefs` and the private `sessions` directory | Connection details, scheduling settings, the most recent check-in, the activity log, and one OAuth session file per account. Clearing them through **Sign Out** removes every stored value. |
 
 ## 🛠️ Development
 

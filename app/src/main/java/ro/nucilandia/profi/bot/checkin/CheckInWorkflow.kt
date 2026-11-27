@@ -12,6 +12,9 @@ import ro.nucilandia.profi.bot.loyalty.WonPrizeFactory
 import ro.nucilandia.profi.bot.network.ApiException
 import ro.nucilandia.profi.bot.network.HttpRequester
 import ro.nucilandia.profi.bot.network.PublicIpAddressResolver
+import ro.nucilandia.profi.bot.session.AccountSession
+import ro.nucilandia.profi.bot.session.SessionManager
+import ro.nucilandia.profi.bot.session.SessionStore
 import ro.nucilandia.profi.bot.settings.AppSettings
 import ro.nucilandia.profi.bot.time.Timestamps
 import java.math.BigDecimal
@@ -37,7 +40,8 @@ import kotlinx.coroutines.delay
 class CheckInWorkflow(
     private val botServerClient: BotServerClient,
     private val ipAddressResolver: PublicIpAddressResolver,
-    private val transport: HttpRequester
+    private val transport: HttpRequester,
+    private val sessionStore: SessionStore? = SessionManager.getStore()
 ) {
 
     /**
@@ -63,7 +67,10 @@ class CheckInWorkflow(
             return CheckInResult.failed(describe(exception))
         }
 
-        val lobbyClient = LobycoClient(transport)
+        val lobbyClient = LobycoClient(
+            transport = transport,
+            onSessionInvalidated = { sessionStore?.invalidate(account.identifier) }
+        )
 
         return try {
             executeCheckIn(settings, account, qrCode, lobbyClient, waitForReconciliation)
@@ -107,14 +114,16 @@ class CheckInWorkflow(
         val loginIdentifier = account.loginIdentifier
             ?: return CheckInResult.failed("The account has neither an email address nor a phone number.")
 
-        try {
-            lobbyClient.authenticate(loginIdentifier, account.password)
+        val isProfileRetrieved = try {
+            authenticateAccount(account, loginIdentifier, lobbyClient)
         } catch (exception: ApiException) {
             return CheckInResult.failed("The account authentication failed: ${exception.message}")
         }
 
-        runCatching { lobbyClient.getProfile() }
-            .onFailure { throwable -> logWarning("The profile could not be retrieved: ${describe(throwable)}") }
+        if (!isProfileRetrieved) {
+            runCatching { lobbyClient.getProfile() }
+                .onFailure { throwable -> logWarning("The profile could not be retrieved: ${describe(throwable)}") }
+        }
 
         refreshBalances(settings, account, lobbyClient)
 
@@ -135,6 +144,88 @@ class CheckInWorkflow(
         }
 
         return performCheckIn(settings, account, qrCodeIdentifier, lobbyClient, waitForReconciliation)
+    }
+
+    /**
+     * Authenticates the account, reusing the cached session of that account when it is still
+     * accepted.
+     *
+     * A cached session is verified with a profile request, which is the same check that the
+     * reference client performs before it reuses a cached token. A rejected token is removed from
+     * the cache and the account is authenticated again, so an expired session costs one extra
+     * request rather than a whole day of failures.
+     *
+     * @param account The account to authenticate.
+     * @param loginIdentifier The identity-provider login identifier of the account.
+     * @param lobbyClient The client to authenticate.
+     * @return Whether the profile was already retrieved while the cached session was verified.
+     * @throws ApiException When the credentials are rejected or the flow cannot be completed.
+     */
+    private fun authenticateAccount(
+        account: BotServerAccount,
+        loginIdentifier: String,
+        lobbyClient: LobycoClient
+    ): Boolean {
+        val accountIdentifier = account.identifier
+        val cachedSession = sessionStore?.load(accountIdentifier) ?: return authenticateAgain(
+            account,
+            loginIdentifier,
+            lobbyClient
+        )
+
+        if (!cachedSession.isUsable) {
+            sessionStore?.invalidate(accountIdentifier)
+
+            return authenticateAgain(account, loginIdentifier, lobbyClient)
+        }
+
+        lobbyClient.restoreAuthentication(cachedSession.accessToken, cachedSession.expiresAtMillis)
+
+        try {
+            lobbyClient.getProfile()
+
+            return true
+        } catch (exception: ApiException) {
+            if (!exception.isAuthenticationFailure) {
+                // A transient failure affects one request rather than the session, so the cached
+                // session is kept and the workflow continues with it.
+                logWarning("The profile could not be retrieved with the cached session: ${describe(exception)}")
+
+                return true
+            }
+
+            logWarning("The cached session was rejected, so the account authenticates again.")
+            sessionStore?.invalidate(accountIdentifier)
+        }
+
+        return authenticateAgain(account, loginIdentifier, lobbyClient)
+    }
+
+    /**
+     * Authenticates the account and caches the resulting session.
+     *
+     * @param account The account to authenticate.
+     * @param loginIdentifier The identity-provider login identifier of the account.
+     * @param lobbyClient The client to authenticate.
+     * @return Always `false`, because the profile has not been retrieved yet.
+     * @throws ApiException When the credentials are rejected or the flow cannot be completed.
+     */
+    private fun authenticateAgain(
+        account: BotServerAccount,
+        loginIdentifier: String,
+        lobbyClient: LobycoClient
+    ): Boolean {
+        lobbyClient.authenticate(loginIdentifier, account.password)
+
+        sessionStore?.save(
+            AccountSession(
+                accountIdentifier = account.identifier,
+                accessToken = lobbyClient.accessToken.orEmpty(),
+                expiresAtMillis = lobbyClient.accessTokenExpiresAtMillis
+            )
+        )
+
+        return false
     }
 
     /**

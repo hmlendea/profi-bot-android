@@ -25,6 +25,7 @@ import ro.nucilandia.profi.bot.network.CheckInNetworkPolicy
 import ro.nucilandia.profi.bot.network.HttpTransport
 import ro.nucilandia.profi.bot.network.PublicIpAddressResolver
 import ro.nucilandia.profi.bot.scheduling.CheckInScheduler
+import ro.nucilandia.profi.bot.session.SessionManager
 import ro.nucilandia.profi.bot.settings.AppSettings
 import ro.nucilandia.profi.bot.settings.SettingsManager
 
@@ -249,6 +250,7 @@ class MainActivity : AppCompatActivity() {
         // The worker and the application object both cancel the schedule once the settings no
         // longer hold credentials.
         SettingsManager.clearSettings()
+        SessionManager.clear()
 
         Toast.makeText(this, R.string.signed_out, Toast.LENGTH_SHORT).show()
 

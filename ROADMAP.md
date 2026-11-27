@@ -86,7 +86,7 @@ Facts required to resume this work in a fresh session without rediscovering them
 ./gradlew <task>
 ```
 
-- **Android SDK** is declared in `local.properties` as `sdk.dir=/home/horatiu/Android/Sdk`, with the API 36 platform and build tools installed. `local.properties` is intentionally ignored by Git and is not tracked.
+- **Android SDK** is declared in `local.properties` through the `sdk.dir` property, with the API 36 platform and build tools installed. `local.properties` is intentionally ignored by Git and is not tracked.
 - **SDK levels** are `compileSdk` 36, `minSdk` 26, and `targetSdk` 36, with a JVM target of 17.
 
 ### Validation Baseline
@@ -103,10 +103,10 @@ Expected result at the time of writing: the build succeeds, 151 unit tests pass,
 
 | Source | Location | Purpose |
 |--------|----------|---------|
-| Reference Python client | `/home/horatiu/Proiecte/profi/profi-bot` | Defines the workflow to reproduce and generates the HMAC test vectors. |
-| Bot server | `/home/horatiu/Proiecte/profi/profi-bot-server` | Defines the endpoint contracts, the HMAC field order, and the eligibility rules. |
-| Dashboard | `/home/horatiu/Proiecte/profi/profi-bot-server-dashboard` | Shows how a client connects to the bot server. |
-| UI reference | `/home/horatiu/Proiecte/android/auto-call-responder` | Source of the project layout, theme, and the donation button. |
+| Reference Python client | `../profi-bot` | Defines the workflow to reproduce and generates the HMAC test vectors. |
+| Bot server | `../profi-bot-server` | Defines the endpoint contracts, the HMAC field order, and the eligibility rules. |
+| Dashboard | `../profi-bot-server-dashboard` | Shows how a client connects to the bot server. |
+| UI reference | `../android/auto-call-responder` | Source of the project layout, theme, and the donation button. |
 
 ### Verification Technique
 
@@ -174,7 +174,7 @@ The live contract was confirmed with throwaway tests that read credentials from 
 - Add a home-screen widget or a quick-settings tile that reports the next scheduled check-in and triggers a manual run.
 - Support multiple bot server profiles so that a user can switch between self-hosted instances.
 - Support optional per-profile proxy configuration.
-- Persist and reuse the Lobyco refresh token to avoid re-authenticating on every run.
+- Persist and reuse the Lobyco refresh token to renew expired access tokens without re-authenticating on every run.
 - Surface the prizes recorded by the server directly in the application.
 - Add an opt-in diagnostic mode that captures request metadata with all secrets masked.
 
