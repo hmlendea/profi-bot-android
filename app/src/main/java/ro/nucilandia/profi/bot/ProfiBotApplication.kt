@@ -2,6 +2,7 @@ package ro.nucilandia.profi.bot
 
 import android.app.Application
 import ro.nucilandia.profi.bot.scheduling.CheckInScheduler
+import ro.nucilandia.profi.bot.session.SessionManager
 import ro.nucilandia.profi.bot.settings.SettingsManager
 
 /**
@@ -16,6 +17,7 @@ class ProfiBotApplication : Application() {
         super.onCreate()
 
         SettingsManager.init(this)
+        SessionManager.init(this)
         CheckInScheduler.refresh(this)
     }
 }

@@ -39,11 +39,16 @@ import ro.nucilandia.profi.bot.network.HttpRequester
  */
 class LobycoClient(
     private val transport: HttpRequester,
-    private val gson: Gson = Gson()
+    private val gson: Gson = Gson(),
+    private val onSessionInvalidated: () -> Unit = {}
 ) {
 
     /** Bearer token used for authorised API calls. */
     var accessToken: String? = null
+        private set
+
+    /** Expiry of [accessToken] in milliseconds since the epoch, or `0` when it was not stated. */
+    var accessTokenExpiresAtMillis: Long = 0L
         private set
 
     /** Whether the client holds a token. */
@@ -64,11 +69,29 @@ class LobycoClient(
         val token = exchangeAuthorizationCode(authorizationCode)
 
         accessToken = token.accessToken
+        accessTokenExpiresAtMillis = resolveExpiryMillis(token.expiresInSeconds)
+    }
+
+    /**
+     * Adopts a session that was cached by a previous run, so that the account is not
+     * authenticated again on every workflow.
+     *
+     * @param token The cached access token.
+     * @throws ApiException When the token is blank.
+     */
+    fun restoreAuthentication(token: String, expiresAtMillis: Long = 0L) {
+        if (token.isBlank()) {
+            throw ApiException("The cached session does not contain an access token.")
+        }
+
+        accessToken = token
+        accessTokenExpiresAtMillis = expiresAtMillis
     }
 
     /** Clears the token held by the client. */
     fun clearAuthentication() {
         accessToken = null
+        accessTokenExpiresAtMillis = 0L
     }
 
     /**
@@ -415,6 +438,10 @@ class LobycoClient(
             body = body
         )
 
+        if (isSessionRejection(response.statusCode)) {
+            discardRejectedSession(operation, response.statusCode)
+        }
+
         if (!response.isSuccessful && !acceptErrorStatus) {
             throw ApiException(
                 "$operation failed with HTTP ${response.statusCode}.",
@@ -423,6 +450,32 @@ class LobycoClient(
         }
 
         return response
+    }
+
+    /**
+     * Whether a status code means that the access token is no longer accepted.
+     *
+     * @param statusCode The response status code.
+     * @return `true` when the session has expired or was revoked.
+     */
+    private fun isSessionRejection(statusCode: Int): Boolean =
+        statusCode == UNAUTHORISED_STATUS || statusCode == FORBIDDEN_STATUS
+
+    /**
+     * Discards a session that the API rejected and reports it, so that the cache is invalidated
+     * and the next attempt authenticates again instead of repeating the same rejected token.
+     *
+     * @param operation The operation whose request was rejected.
+     * @param statusCode The response status code.
+     */
+    private fun discardRejectedSession(operation: String, statusCode: Int) {
+        android.util.Log.w(
+            TAG,
+            "$operation was rejected with HTTP $statusCode, so the cached session is invalidated."
+        )
+
+        clearAuthentication()
+        onSessionInvalidated()
     }
 
     private fun postAuthorised(
@@ -530,8 +583,29 @@ class LobycoClient(
         const val NONCE_LENGTH = 32
         const val MAXIMUM_REDIRECT_HOPS = 5
         const val NO_CONTENT_STATUS = 204
+        const val UNAUTHORISED_STATUS = 401
+        const val FORBIDDEN_STATUS = 403
+
+        const val TAG = "LobycoClient"
 
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+
+        /**
+         * Converts the lifetime of a token into an absolute expiry time.
+         *
+         * @param expiresInSeconds The lifetime stated by the identity provider.
+         * @return The expiry time in milliseconds since the epoch, or `0` when no lifetime was
+         * stated.
+         */
+        private fun resolveExpiryMillis(expiresInSeconds: Long): Long {
+            if (expiresInSeconds <= 0L) {
+                return 0L
+            }
+
+            return System.currentTimeMillis() + expiresInSeconds * MILLIS_PER_SECOND
+        }
+
+        private const val MILLIS_PER_SECOND = 1000L
     }
 }
 

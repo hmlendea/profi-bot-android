@@ -66,11 +66,11 @@ The application processes the data described above for these verified functions:
 
 ## 🗄️ Storage, Retention, and Deletion
 
-The connection details, the scheduling settings, the most recent check-in state, and the activity log are stored in the private shared preferences of the application, which are not encrypted. Android backup and device transfer are disabled for the application, so these values are not copied off the device by the platform.
+The connection details, the scheduling settings, the most recent check-in state, and the activity log are stored in the private shared preferences of the application, which are not encrypted. Per-account OAuth sessions are stored in separate files in the private application storage. Android backup and device transfer are disabled for the application, so these values are not copied off the device by the platform.
 
 The activity log retains at most the most recent 100 entries and can be cleared from the settings screen. Every stored value is removed when the user signs out.
 
-Account passwords retrieved from the bot server are held in memory for the duration of a single workflow, and the OAuth access token is held in memory until that workflow finishes. Neither value is written to disk by the application.
+Account passwords retrieved from the bot server are held in memory for the duration of a single workflow. OAuth access tokens are stored in the private application storage in a separate session file per account and are held in memory during the workflow. A cached token is removed when it expires, when the service rejects it, or when the user signs out.
 
 The data sent to the configured bot server is stored by that server according to the policy and retention configuration chosen by its operator.
 
