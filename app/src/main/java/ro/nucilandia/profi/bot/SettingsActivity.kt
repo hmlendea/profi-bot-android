@@ -48,6 +48,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
 
+        SystemBarPadding.applyTo(findViewById(R.id.settingsContent), supportActionBar == null)
         initialiseViews()
         initialiseAccountSelectionOptions()
         loadSettings()
