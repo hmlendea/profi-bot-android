@@ -48,6 +48,7 @@ class LoginActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_login)
 
+        SystemBarPadding.applyTo(findViewById(R.id.loginContent), supportActionBar == null)
         initialiseViews()
         restoreFormValues()
         setupListeners()

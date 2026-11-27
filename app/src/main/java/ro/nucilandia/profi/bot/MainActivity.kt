@@ -51,6 +51,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        SystemBarPadding.applyTo(findViewById(R.id.mainContent), supportActionBar == null)
+
         if (!SettingsManager.getSettings().hasCredentials) {
             openLoginScreen()
 
