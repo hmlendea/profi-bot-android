@@ -58,6 +58,7 @@ An Android application that automatically performs Profi loyalty check-ins on th
 - Runs unattended in the background, including after a reboot or an application update.
 - Restores the schedule automatically and reports the outcome of every run through a notification.
 - Optionally restricts the check-ins to mobile data, so that no check-in is attempted while the device uses Wi-Fi, Ethernet, or a connection whose kind cannot be determined.
+- Follows the system-wide dark theme setting, and additionally lets the user pin the light or the dark presentation regardless of that setting.
 - Collects the server URL, user name, password, and API key on a sign-in screen, and offers a sign-out action that also cancels the schedule.
 - Keeps a bounded activity log of what the background scheduler did while the application was not open.
 
@@ -70,7 +71,7 @@ Install the application, open it, and complete the sign-in screen:
 3. Enter the bot server user API key. This is the user key, taken from `securitySettings.userApiKey` on the server; the administrator key is rejected, because every endpoint used by the application is bound to the user key.
 4. Tap **Sign In**. The credentials are verified against the bot server before they are stored.
 
-The main screen then reports the scheduling state and the most recent check-in. Tap **Settings** to review or change the interval, the maximum random offset, the account selection strategy, the mobile-data restriction, and the connection details, and use the switch on the main screen to enable or disable the automatic check-ins.
+The main screen then reports the scheduling state and the most recent check-in. Tap **Settings** to review or change the interval, the maximum random offset, the account selection strategy, the mobile-data restriction, the theme, and the connection details, and use the switch on the main screen to enable or disable the automatic check-ins.
 
 When the mobile-data restriction is enabled, a run that would otherwise start is skipped while the device is not connected to mobile data. A skipped run is recorded in the activity log without changing the most recent check-in, it is not notified, and the schedule keeps the ordinary randomised interval, so a check-in happens shortly after the device returns to mobile data.
 
@@ -123,6 +124,7 @@ The application is configured from its own sign-in and settings screens. The val
 The subsequent settings are recognised:
 | Section | Key | Type | Default | Required | Description |
 |---------|-----|------|---------|----------|-------------|
+| Appearance | `themeMode` | `string` | `System` | Yes | Chooses whether the application follows the system theme or always uses the light or the dark presentation. |
 | Connection | `serverBaseUrl` | `string` | — | Yes | Base URL of the Profi Bot Server. |
 | Connection | `username` | `string` | — | Yes | Bot server user name that owns the accounts. |
 | Connection | `password` | `string` | — | Yes | Bot server user password, sent when the sign-in is verified. |

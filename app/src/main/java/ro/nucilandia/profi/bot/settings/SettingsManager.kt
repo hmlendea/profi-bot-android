@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.google.gson.Gson
 import ro.nucilandia.profi.bot.checkin.AccountSelectionStrategy
+import ro.nucilandia.profi.bot.theme.ThemeMode
 
 /**
  * Settings persisted in the private shared preferences of the application.
@@ -27,6 +28,7 @@ data class AppSettings(
     var schedulingEnabled: Boolean = false,
     var mobileDataOnly: Boolean = false,
     var accountSelectionStrategy: String = AccountSelectionStrategy.Random.name,
+    var themeMode: String = ThemeMode.System.name,
     var lastCheckInTimestamp: Long = 0L,
     var lastCheckInSummary: String = "",
     var lastCheckInWasSuccessful: Boolean = false
@@ -39,6 +41,10 @@ data class AppSettings(
     /** The strategy used to choose the account of each run. */
     val resolvedAccountSelectionStrategy: AccountSelectionStrategy
         get() = AccountSelectionStrategy.fromStoredName(accountSelectionStrategy)
+
+    /** The presentation that the application uses, independent of the system-wide setting. */
+    val resolvedThemeMode: ThemeMode
+        get() = ThemeMode.fromStoredName(themeMode)
 
     /** The smallest interval, in minutes, between two scheduled check-ins. */
     val minimumIntervalMinutes: Int

@@ -17,6 +17,8 @@ import ro.nucilandia.profi.bot.logging.ActivityLogger
 import ro.nucilandia.profi.bot.scheduling.CheckInScheduler
 import ro.nucilandia.profi.bot.settings.AppSettings
 import ro.nucilandia.profi.bot.settings.SettingsManager
+import ro.nucilandia.profi.bot.theme.ThemeApplier
+import ro.nucilandia.profi.bot.theme.ThemeMode
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -36,6 +38,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var etPassword: EditText
     private lateinit var etApiKey: EditText
     private lateinit var spAccountSelection: Spinner
+    private lateinit var spThemeMode: Spinner
     private lateinit var swMobileDataOnly: SwitchCompat
     private lateinit var tvIntervalRange: TextView
     private lateinit var lvActivityLog: LinearLayout
@@ -51,6 +54,7 @@ class SettingsActivity : AppCompatActivity() {
         SystemBarPadding.applyTo(findViewById(R.id.settingsContent), supportActionBar == null)
         initialiseViews()
         initialiseAccountSelectionOptions()
+        initialiseThemeModeOptions()
         loadSettings()
         loadActivityLog()
         setupListeners()
@@ -66,6 +70,16 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private fun initialiseThemeModeOptions() {
+        spThemeMode.adapter = ArrayAdapter.createFromResource(
+            this,
+            R.array.theme_mode_options,
+            android.R.layout.simple_spinner_item
+        ).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+    }
+
     private fun initialiseViews() {
         etIntervalMinutes = findViewById(R.id.etIntervalMinutes)
         etJitterMinutes = findViewById(R.id.etJitterMinutes)
@@ -74,6 +88,7 @@ class SettingsActivity : AppCompatActivity() {
         etPassword = findViewById(R.id.etPassword)
         etApiKey = findViewById(R.id.etApiKey)
         spAccountSelection = findViewById(R.id.spAccountSelection)
+        spThemeMode = findViewById(R.id.spThemeMode)
         swMobileDataOnly = findViewById(R.id.swMobileDataOnly)
         tvIntervalRange = findViewById(R.id.tvIntervalRange)
         lvActivityLog = findViewById(R.id.lvActivityLog)
@@ -95,6 +110,10 @@ class SettingsActivity : AppCompatActivity() {
 
         spAccountSelection.setSelection(
             AccountSelectionStrategy.entries.indexOf(settings.resolvedAccountSelectionStrategy)
+        )
+
+        spThemeMode.setSelection(
+            ThemeMode.entries.indexOf(settings.resolvedThemeMode)
         )
 
         swMobileDataOnly.isChecked = settings.mobileDataOnly
@@ -140,6 +159,9 @@ class SettingsActivity : AppCompatActivity() {
         accountSelectionStrategy = AccountSelectionStrategy.entries
             .getOrElse(spAccountSelection.selectedItemPosition) { AccountSelectionStrategy.Random }
             .name
+        themeMode = ThemeMode.entries
+            .getOrElse(spThemeMode.selectedItemPosition) { ThemeMode.System }
+            .name
     }
 
     private fun saveSettings() {
@@ -166,6 +188,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         SettingsManager.saveSettings(settings)
+        ThemeApplier.apply(settings.resolvedThemeMode)
         CheckInScheduler.refresh(this)
 
         Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()

@@ -4,6 +4,7 @@ import android.app.Application
 import ro.nucilandia.profi.bot.scheduling.CheckInScheduler
 import ro.nucilandia.profi.bot.session.SessionManager
 import ro.nucilandia.profi.bot.settings.SettingsManager
+import ro.nucilandia.profi.bot.theme.ThemeApplier
 
 /**
  * Application entry point.
@@ -18,6 +19,7 @@ class ProfiBotApplication : Application() {
 
         SettingsManager.init(this)
         SessionManager.init(this)
+        ThemeApplier.apply(SettingsManager.getSettings().resolvedThemeMode)
         CheckInScheduler.refresh(this)
     }
 }

@@ -62,4 +62,11 @@
     <string name="invalid_jitter">Este necesar ca abaterea maxim&#259; s&#259; fie un num&#259;r nenegativ de minute mai mic dec&#226;t intervalul.</string>
     <string name="interval_preview">Interval efectiv: %1$d - %2$d minute, deci urm&#259;toarea verificare va avea loc &#238;ntre %3$s &#351;i %4$s.</string>
     <string name="server_url_hint">De exemplu, https://profi.example.com</string>
+    <string name="theme_mode_label">Tem&#259;</string>
+    <string name="theme_mode_hint">Alege dac&#259; aplica&#539;ia urm&#259;re&#537;te tema sistemului sau utilizeaz&#259; mereu prezentarea luminoas&#259; ori cea &#238;ntunecat&#259;.</string>
+    <string-array name="theme_mode_options">
+        <item>Urm&#259;re&#537;te sistemul</item>
+        <item>Luminoas&#259;</item>
+        <item>&#206;ntunecat&#259;</item>
+    </string-array>
 </resources>

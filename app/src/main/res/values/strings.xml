@@ -62,4 +62,11 @@
     <string name="invalid_jitter">The maximum offset must be a non-negative number of minutes smaller than the interval.</string>
     <string name="interval_preview">Effective interval: %1$d to %2$d minutes, so the next check-in falls between %3$s and %4$s.</string>
     <string name="server_url_hint">For example, https://profi.example.com</string>
+    <string name="theme_mode_label">Theme</string>
+    <string name="theme_mode_hint">Choose whether the application follows the system theme or uses the light or the dark presentation independently of it.</string>
+    <string-array name="theme_mode_options">
+        <item>Follow the system</item>
+        <item>Light</item>
+        <item>Dark</item>
+    </string-array>
 </resources>
