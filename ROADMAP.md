@@ -73,6 +73,12 @@ This roadmap tracks the labour required to complete the Profi Bot Android client
   undetermined connection, and a refused run records an activity-log entry without changing the
   most recent check-in, without notifying, and while keeping the ordinary randomised interval.
   Nine tests pin the rule, the transport precedence, the classification, and the default.
+- **Complete**: Dark theme modes — the application follows the system-wide dark theme setting by
+  default, and the settings screen additionally exposes a theme choice that pins the light or the
+  dark presentation regardless of that setting. The choice is persisted with the other settings,
+  applied from the application object before the first screen is created, re-applied immediately
+  when it is saved, and an unknown or absent stored value falls back to following the system.
+  Four tests pin the resolution and the default.
 
 ## 🧭 Working Context
 
