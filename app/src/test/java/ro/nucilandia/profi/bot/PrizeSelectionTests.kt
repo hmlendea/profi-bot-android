@@ -39,6 +39,35 @@ class PrizeSelectionTests {
         assertEquals("v_1", prizes.first().identifier)
         assertEquals("Nescafe 200 g", prizes.first().title)
         assertEquals(2, prizes.first().quantity)
+        assertEquals("https://example.com/image.jpg", prizes.first().imageUrl)
+    }
+
+    @Test
+    fun `a prize campaign coupon is not an available prize`() {
+        val coupons = listOf(createCoupon(couponIdentifier = "v_1", campaignType = "prize"))
+
+        assertTrue(AvailablePrize.fromCoupons(coupons, now).isEmpty())
+    }
+
+    @Test
+    fun `a mix match campaign coupon is not an available prize`() {
+        val coupons = listOf(createCoupon(couponIdentifier = "v_1", campaignType = "mixmatch"))
+
+        assertTrue(AvailablePrize.fromCoupons(coupons, now).isEmpty())
+    }
+
+    @Test
+    fun `a coupon without a campaign type is not an available prize`() {
+        val coupons = listOf(createCoupon(couponIdentifier = "v_1", campaignType = null))
+
+        assertTrue(AvailablePrize.fromCoupons(coupons, now).isEmpty())
+    }
+
+    @Test
+    fun `a game campaign type is matched irrespective of case`() {
+        val coupons = listOf(createCoupon(couponIdentifier = "v_1", campaignType = "GAME"))
+
+        assertEquals(1, AvailablePrize.fromCoupons(coupons, now).size)
     }
 
     @Test
@@ -70,10 +99,12 @@ class PrizeSelectionTests {
     }
 
     @Test
-    fun `a point-of-sale coupon of a non-game campaign is not an available prize`() {
-        val coupons = listOf(createCoupon(couponIdentifier = "v_1", posCouponId = "pos-1"))
+    fun `a point-of-sale identifier does not disqualify a game coupon`() {
+        val coupons = listOf(
+            createCoupon(couponIdentifier = "v_1", campaignType = "game", posCouponId = "pos-1")
+        )
 
-        assertTrue(AvailablePrize.fromCoupons(coupons, now).isEmpty())
+        assertEquals(1, AvailablePrize.fromCoupons(coupons, now).size)
     }
 
     @Test
@@ -110,6 +141,23 @@ class PrizeSelectionTests {
         val pendingPrize = PendingPrize.fromCoupons(coupons, now)
 
         assertEquals("v_new", pendingPrize?.identifier)
+        assertEquals("https://example.com/image.jpg", pendingPrize?.imageUrl)
+    }
+
+    @Test
+    fun `the pending prize ignores a more recent non-game coupon`() {
+        val coupons = listOf(
+            createCoupon(couponIdentifier = "v_game", activationTime = "2026-11-01T10:00:00Z"),
+            createCoupon(
+                couponIdentifier = "v_promo",
+                campaignType = "memberOffer",
+                activationTime = "2026-11-10T10:00:00Z"
+            )
+        )
+
+        val pendingPrize = PendingPrize.fromCoupons(coupons, now)
+
+        assertEquals("v_game", pendingPrize?.identifier)
     }
 
     @Test
@@ -144,6 +192,7 @@ class PrizeSelectionTests {
         assertTrue(prize.wasDerivedFromFallback)
         assertEquals("Cafea Braziliana", prize.title)
         assertEquals(1, prize.quantity)
+        assertNull(prize.imageUrl)
         assertEquals(now.plusDays(7), OffsetDateTime.parse(prize.expirationDate))
     }
 
@@ -163,7 +212,8 @@ class PrizeSelectionTests {
             identifier = "v_13643_10079839",
             title = "Nescafe 200 g",
             expirationDate = "2026-11-20T22:59:00+02:00",
-            quantity = 2
+            quantity = 2,
+            imageUrl = "https://example.com/image.jpg"
         )
 
         val prize = WonPrizeFactory.build("https://gameplay.profi.lobyco.net/cafea", pendingPrize, now)
@@ -171,6 +221,7 @@ class PrizeSelectionTests {
         assertEquals("Nescafe 200 g", prize.title)
         assertEquals("2026-11-20T22:59:00+02:00", prize.expirationDate)
         assertEquals(2, prize.quantity)
+        assertEquals("https://example.com/image.jpg", prize.imageUrl)
         assertFalse(prize.wasDerivedFromFallback)
         assertTrue(isRecordablePrizeIdentifier(prize.identifier))
     }
@@ -190,17 +241,18 @@ class PrizeSelectionTests {
 
     private fun createCoupon(
         couponIdentifier: String,
-        campaignType: String? = "prize",
+        campaignType: String? = "game",
         title: String? = "Nescafe 200 g",
         expirationDate: String? = "2026-11-20T22:59:00+02:00",
         quantity: Int? = 1,
         posCouponId: String? = null,
         isRedeemed: Boolean? = false,
-        activationTime: String = "2026-11-01T10:00:00Z"
+        activationTime: String = "2026-11-01T10:00:00Z",
+        imageUrl: String? = "https://example.com/image.jpg"
     ): Coupon = Coupon(
         couponId = couponIdentifier,
         campaignType = campaignType,
-        campaignContent = title?.let { CampaignContent(title = it) },
+        campaignContent = title?.let { CampaignContent(title = it, imageUrl = imageUrl) },
         activationTime = activationTime,
         expirationDate = expirationDate,
         redemptionLimit = quantity,

@@ -1,8 +1,11 @@
 package ro.nucilandia.profi.bot.botserver
 
 import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
+import com.google.gson.JsonNull
 import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 import com.google.gson.reflect.TypeToken
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -37,7 +40,9 @@ import ro.nucilandia.profi.bot.network.HttpRequester
  */
 class BotServerClient(
     private val transport: HttpRequester,
-    private val gson: Gson = Gson()
+    // serializeNulls: a prize without an image URL must still carry `itemImageURL: null`,
+    // as the reference client sends, so the server sees the seventh field too.
+    private val gson: Gson = GsonBuilder().serializeNulls().create()
 ) {
 
     /**
@@ -261,6 +266,8 @@ class BotServerClient(
      * @param item Display name of the prize item.
      * @param expirationDate Expiration date as a round-trip ISO timestamp.
      * @param quantity Number of items in the prize.
+     * @param itemImageUrl URL of the prize image, sent as `null` when the coupon carries none;
+     * it is the seventh signed field, so an absent value is signed as the empty-value token.
      * @param accountPassword Account password used as the HMAC shared secret.
      * @throws ApiException When the request fails.
      */
@@ -273,6 +280,7 @@ class BotServerClient(
         item: String,
         expirationDate: String,
         quantity: Int,
+        itemImageUrl: String?,
         accountPassword: String
     ) {
         val payload = JsonObject().apply {
@@ -282,6 +290,10 @@ class BotServerClient(
             addProperty(FIELD_ITEM, item)
             addProperty(FIELD_EXPIRATION_DATE, expirationDate)
             addProperty(FIELD_QUANTITY, quantity)
+            add(
+                FIELD_ITEM_IMAGE_URL,
+                if (itemImageUrl != null) JsonPrimitive(itemImageUrl) else JsonNull.INSTANCE
+            )
         }
         val fieldValues = listOf(
             prizeIdentifier,
@@ -289,7 +301,8 @@ class BotServerClient(
             accountId,
             item,
             expirationDate,
-            quantity.toString()
+            quantity.toString(),
+            itemImageUrl
         )
 
         val response = post(baseUrl, "/Prizes", apiKey, accountPassword, payload, fieldValues)
@@ -422,6 +435,7 @@ class BotServerClient(
         const val FIELD_LIFETIME_BALANCE = "lifetimeBalance"
         const val FIELD_ID = "id"
         const val FIELD_ITEM = "item"
+        const val FIELD_ITEM_IMAGE_URL = "itemImageURL"
         const val FIELD_EXPIRATION_DATE = "expirationDate"
         const val FIELD_QUANTITY = "quantity"
         const val FIELD_AVAILABLE_PRIZE_IDS = "availablePrizeIds"
