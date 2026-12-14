@@ -57,10 +57,12 @@ This roadmap tracks the labour required to complete the Profi Bot Android client
   path records exactly one record under a generated GUID that never carries a coupon identifier.
 - **Planned**: Publish a first release — create a signed release artefact and a GitHub release once PR #1 has merged into `master`.
 - **Complete**: Flow parity with the reference client — the workflow is pinned to the reference `main()` order by a sequence test that asserts all 21 calls, and the audit added the profile probe that the reference performs after authentication and corrected a divergence in how a scan without a payment location is recorded.
-- **Complete**: Account selection strategy — the workflow picks the account of each run from every
-  enabled account of the user, rather than acting on a single configured account as the reference
-  client does. The strategy is configurable in the settings screen and defaults to `Random`. Ten
-  tests pin the selection and the exclusion rules.
+- **Complete**: Account selection strategy — the bot server picks the account of each run from the
+  enabled accounts of the user through `GET /Users/{username}/accounts/next`, while the
+  application forwards the configured strategy. The server supports `Random` and
+  `LeastCheckedInToday`, the strategy is configurable in the settings screen and defaults to
+  `Random`, and an unknown stored name falls back to `Random`. Seven tests pin the request,
+  the response parsing, and the error reporting.
 - **Complete**: Daily-reset rescheduling — a refusal that cannot clear before the calendar date
   changes defers the next attempt to the next day, measured in the `Europe/Bucharest` zone that
   the bot server and the reference client use, instead of repeating the refusal every interval.

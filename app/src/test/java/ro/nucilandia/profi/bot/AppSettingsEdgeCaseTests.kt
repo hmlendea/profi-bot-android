@@ -144,6 +144,15 @@ class AppSettingsEdgeCaseTests {
             ro.nucilandia.profi.bot.checkin.AccountSelectionStrategy.Random,
             AppSettings(accountSelectionStrategy = "Gone").resolvedAccountSelectionStrategy
         )
+        assertEquals(
+            ro.nucilandia.profi.bot.checkin.AccountSelectionStrategy.Random,
+            AppSettings(accountSelectionStrategy = "HighestBalance").resolvedAccountSelectionStrategy
+        )
+        assertEquals(
+            ro.nucilandia.profi.bot.checkin.AccountSelectionStrategy.Random,
+            AppSettings(accountSelectionStrategy = "LeastRecentlyCheckedIn")
+                .resolvedAccountSelectionStrategy
+        )
     }
 
     @Test

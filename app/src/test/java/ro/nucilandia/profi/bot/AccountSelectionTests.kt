@@ -1,22 +1,23 @@
 package ro.nucilandia.profi.bot
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import ro.nucilandia.profi.bot.botserver.dto.BotServerAccount
+import ro.nucilandia.profi.bot.botserver.BotServerClient
 import ro.nucilandia.profi.bot.checkin.AccountSelectionStrategy
-import ro.nucilandia.profi.bot.checkin.selectAccount
-import kotlin.random.Random
+import ro.nucilandia.profi.bot.network.ApiException
 
 /**
  * Verifies how the account for a run is chosen.
  *
- * The reference client acts on a single configured account, while this application discovers every
- * enabled account of the user, so the selection must exclude the accounts that cannot complete the
- * workflow and must honour the configured strategy.
+ * The bot server selects the next account of the user, so the client only forwards the configured
+ * strategy name and adopts the account the server returns.
  */
 class AccountSelectionTests {
+
+    private val requester = FakeHttpRequester()
+    private val client = BotServerClient(requester)
 
     @Test
     fun `an unknown stored strategy falls back to random`() {
@@ -28,180 +29,109 @@ class AccountSelectionTests {
             AccountSelectionStrategy.Random,
             AccountSelectionStrategy.fromStoredName(null)
         )
-    }
-
-    @Test
-    fun `a stored strategy name is resolved`() {
         assertEquals(
-            AccountSelectionStrategy.HighestBalance,
+            AccountSelectionStrategy.Random,
             AccountSelectionStrategy.fromStoredName("HighestBalance")
         )
         assertEquals(
-            AccountSelectionStrategy.LeastRecentlyCheckedIn,
+            AccountSelectionStrategy.Random,
             AccountSelectionStrategy.fromStoredName("LeastRecentlyCheckedIn")
         )
     }
 
     @Test
-    fun `the highest balance strategy picks the richest account`() {
-        val account = selectAccount(
-            accounts = listOf(
-                account(identifier = "1", balance = 4.5),
-                account(identifier = "2", balance = 27.75),
-                account(identifier = "3", balance = 13.0)
-            ),
-            strategy = AccountSelectionStrategy.HighestBalance
+    fun `a stored strategy name is resolved`() {
+        assertEquals(
+            AccountSelectionStrategy.LeastCheckedInToday,
+            AccountSelectionStrategy.fromStoredName("LeastCheckedInToday")
+        )
+    }
+
+    @Test
+    fun `the next account request uses the next path and the strategy query and no HMAC`() {
+        requester.planJson(nextAccountResponse())
+
+        client.getNextAccount(BASE_URL, API_KEY, USERNAME, AccountSelectionStrategy.Random.name)
+
+        val request = requester.lastRequest
+
+        assertEquals("GET", request.method)
+        assertEquals(
+            "$BASE_URL/Users/$USERNAME/accounts/next?strategy=Random",
+            request.url
+        )
+        assertEquals("Bearer $API_KEY", request.headers["Authorization"])
+        assertFalse(request.headers.containsKey("X-HMAC"))
+    }
+
+    @Test
+    fun `the next account request carries the least checked in strategy`() {
+        requester.planJson(nextAccountResponse(strategy = "LeastCheckedInToday"))
+
+        client.getNextAccount(
+            BASE_URL,
+            API_KEY,
+            USERNAME,
+            AccountSelectionStrategy.LeastCheckedInToday.name
         )
 
-        assertEquals("2", account?.identifier)
+        assertTrue(requester.lastRequest.query.contains("strategy=LeastCheckedInToday"))
     }
 
     @Test
-    fun `the least checked in strategy picks the account with the fewest check-ins today`() {
-        val account = selectAccount(
-            accounts = listOf(
-                account(identifier = "1", checkInsToday = 3),
-                account(identifier = "2", checkInsToday = 0),
-                account(identifier = "3", checkInsToday = 1)
-            ),
-            strategy = AccountSelectionStrategy.LeastRecentlyCheckedIn,
-            randomSource = Random(seed = 42)
+    fun `the selected account, the resolved strategy and the check-ins today are parsed`() {
+        requester.planJson(nextAccountResponse(strategy = "LeastCheckedInToday", checkInsToday = 3))
+
+        val response = client.getNextAccount(
+            BASE_URL,
+            API_KEY,
+            USERNAME,
+            AccountSelectionStrategy.LeastCheckedInToday.name
         )
 
-        assertEquals("2", account?.identifier)
+        assertEquals("10683819", response.account?.identifier)
+        assertEquals("dummy@example.com", response.account?.emailAddress)
+        assertEquals("LeastCheckedInToday", response.strategy)
+        assertEquals(3, response.successfulCheckInsToday)
     }
 
     @Test
-    fun `the least checked in strategy randomises among the top tenth of the accounts`() {
-        val accounts = (1..20).map { index ->
-            account(identifier = index.toString(), checkInsToday = index - 1)
-        }
-        val randomSource = Random(seed = 9876)
-        val expectedIdentifiers = setOf("1", "2")
-        val selectedIdentifiers = mutableSetOf<String>()
+    fun `a response without an account parses to a null account`() {
+        requester.planJson("""{"account":null,"strategy":"Random","successfulCheckInsToday":0}""")
 
-        repeat(200) {
-            val selected = selectAccount(
-                accounts = accounts,
-                strategy = AccountSelectionStrategy.LeastRecentlyCheckedIn,
-                randomSource = randomSource
-            )
+        val response = client.getNextAccount(BASE_URL, API_KEY, USERNAME, "Random")
 
-            assertTrue(
-                "The selected identifier ${selected?.identifier} was outside the candidate pool.",
-                selected?.identifier in expectedIdentifiers
-            )
-            selected?.identifier?.let { identifier -> selectedIdentifiers.add(identifier) }
-        }
-
-        assertEquals(expectedIdentifiers, selectedIdentifiers)
+        assertEquals(null, response.account)
     }
 
     @Test
-    fun `the least checked in candidate pool is rounded up`() {
-        val accounts = (1..11).map { index ->
-            account(identifier = index.toString(), checkInsToday = index - 1)
-        }
-        val randomSource = Random(seed = 9876)
-        val expectedIdentifiers = setOf("1", "2")
-
-        repeat(200) {
-            val selected = selectAccount(
-                accounts = accounts,
-                strategy = AccountSelectionStrategy.LeastRecentlyCheckedIn,
-                randomSource = randomSource
-            )
-
-            assertTrue(
-                "The selected identifier ${selected?.identifier} was outside the candidate pool.",
-                selected?.identifier in expectedIdentifiers
-            )
-        }
-    }
-
-    @Test
-    fun `a disabled account is never selected`() {
-        val account = selectAccount(
-            accounts = listOf(
-                account(identifier = "1", balance = 99.0, isEnabled = false),
-                account(identifier = "2", balance = 1.0)
-            ),
-            strategy = AccountSelectionStrategy.HighestBalance
+    fun `a rejected next account request reports the server message and code`() {
+        requester.planResponse(
+            500,
+            """{"success":false,"message":"An internal server error has occurred.","code":"INTERNAL_SERVER_ERROR"}"""
         )
 
-        assertEquals("2", account?.identifier)
+        val failure = runCatching {
+            client.getNextAccount(BASE_URL, API_KEY, USERNAME, "Random")
+        }.exceptionOrNull()
+
+        assertTrue(failure is ApiException)
+        failure as ApiException
+        assertEquals("An internal server error has occurred.", failure.message)
+        assertEquals(500, failure.statusCode)
+        assertEquals("INTERNAL_SERVER_ERROR", failure.errorCode)
     }
 
-    @Test
-    fun `an account without a password is never selected`() {
-        val account = selectAccount(
-            accounts = listOf(
-                account(identifier = "1", balance = 99.0, password = ""),
-                account(identifier = "2", balance = 1.0)
-            ),
-            strategy = AccountSelectionStrategy.HighestBalance
-        )
-
-        assertEquals("2", account?.identifier)
-    }
-
-    @Test
-    fun `an account without a login identifier is never selected`() {
-        val account = selectAccount(
-            accounts = listOf(
-                account(identifier = "1", balance = 99.0, hasLogin = false),
-                account(identifier = "2", balance = 1.0)
-            ),
-            strategy = AccountSelectionStrategy.HighestBalance
-        )
-
-        assertEquals("2", account?.identifier)
-    }
-
-    @Test
-    fun `no eligible account yields no selection`() {
-        assertNull(
-            selectAccount(
-                accounts = listOf(account(identifier = "1", isEnabled = false)),
-                strategy = AccountSelectionStrategy.Random
-            )
-        )
-        assertNull(selectAccount(emptyList(), AccountSelectionStrategy.Random))
-    }
-
-    @Test
-    fun `the random strategy always picks one of the eligible accounts`() {
-        val accounts = (1..5).map { index -> account(identifier = index.toString()) }
-        val randomSource = Random(seed = 9876)
-
-        repeat(200) {
-            val selected = selectAccount(accounts, AccountSelectionStrategy.Random, randomSource)
-
-            assertTrue(
-                "The selected identifier ${selected?.identifier} was not eligible.",
-                accounts.any { candidate -> candidate.identifier == selected?.identifier }
-            )
-        }
-    }
-
-    private fun account(
-        identifier: String,
-        balance: Double = 0.0,
-        isEnabled: Boolean = true,
-        password: String = USER_PASSWORD,
-        checkInsToday: Int = 0,
-        hasLogin: Boolean = true
-    ): BotServerAccount = BotServerAccount(
-        id = identifier,
-        password = password,
-        balance = balance,
-        isEnabled = isEnabled,
-        emailAddress = if (hasLogin) LOGIN else null,
-        successfulCheckInsToday = checkInsToday
-    )
+    private fun nextAccountResponse(
+        strategy: String = "Random",
+        checkInsToday: Int = 0
+    ): String = """{"account":{"id":"10683819","emailAddress":"dummy@example.com",""" +
+        """"password":"DummyPassword-42","isEnabled":true,"name":"Yes Man"},""" +
+        """"strategy":"$strategy","successfulCheckInsToday":$checkInsToday}"""
 
     private companion object {
-        const val LOGIN = "bicajeanu_horia@yahoo.ro"
-        const val USER_PASSWORD = "968d821a-c239-487f-bb5b-e63e47cafff6"
+        const val BASE_URL = "https://profi.example.com"
+        const val API_KEY = "f088b27c-d1f6-4e5f-a696-330e05177a6a"
+        const val USERNAME = "Angetenar"
     }
 }

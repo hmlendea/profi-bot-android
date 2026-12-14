@@ -52,10 +52,9 @@
     <string name="check_in_restricted_to_mobile_data">Verificarea a fost omis&#259; deoarece verific&#259;rile sunt restric&#539;ionate la date mobile &#351;i %1$s.</string>
     <string-array name="account_selection_options">
         <item>Aleatoriu</item>
-        <item>Sold maxim</item>
         <item>Cel mai pu&#539;in verificat ast&#259;zi</item>
     </string-array>
-    <string name="account_selection_hint">Clientul de referin&#539;&#259; utilizeaz&#259; un singur cont configurat, &#238;n timp ce aceast&#259; aplica&#539;ie descoper&#259; toate conturile activate &#351;i alege unul la fiecare rulare.</string>
+    <string name="account_selection_hint">Serverul de bot selecteaz&#259; un cont activat al utilizatorului la fiecare rulare, conform strategiei alese.</string>
     <string name="interval_hint">Intervalul de baz&#259; dintre verific&#259;ri, &#238;n minute.</string>
     <string name="jitter_hint">Cea mai mare abatere aplicat&#259; fiec&#259;rui interval, &#238;n minute.</string>
     <string name="invalid_interval">Este necesar ca intervalul s&#259; fie &#238;ntre %1$d &#351;i %2$d minute.</string>

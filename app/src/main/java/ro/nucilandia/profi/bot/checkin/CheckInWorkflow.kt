@@ -26,7 +26,7 @@ import kotlinx.coroutines.delay
  * Executes one complete account workflow, reproducing the reference `profi-bot` client.
  *
  * The flow is:
- * 1. Select a random enabled account belonging to the authenticated user.
+ * 1. Ask the bot server to select the next account belonging to the authenticated user.
  * 2. Retrieve a random QR code from the bot server.
  * 3. Authenticate against the identity provider with the account credentials.
  * 4. Refresh the available and lifetime balances and report them to the bot server.
@@ -59,8 +59,13 @@ class CheckInWorkflow(
             return CheckInResult.skipped("The bot server credentials are not configured.")
         }
 
-        val account = selectRandomAccount(settings)
-            ?: return CheckInResult.failed("No enabled account is available for this user.")
+        val account = try {
+            selectNextAccount(settings)
+        } catch (exception: ApiException) {
+            return CheckInResult.failed(describe(exception))
+        } catch (exception: java.io.IOException) {
+            return CheckInResult.failed(describe(exception))
+        }
         val qrCode = try {
             retrieveRandomQrCode(settings, account)
         } catch (exception: ApiException) {
@@ -79,14 +84,28 @@ class CheckInWorkflow(
         }
     }
 
-    private suspend fun selectRandomAccount(settings: AppSettings): BotServerAccount? {
-        val accounts = botServerClient.getAccounts(
-            settings.serverBaseUrl,
-            settings.apiKey,
-            settings.username
+    /**
+     * Asks the bot server to select the account of this run.
+     *
+     * The server selects among the enabled accounts of the user with the configured strategy, so
+     * the client no longer needs the account list or a local selection rule. When the user has no
+     * enabled account the server reports an internal error, which the caller turns into a failed
+     * result.
+     *
+     * @param settings The configured bot server credentials and scheduling settings.
+     * @return The account selected by the server.
+     * @throws ApiException When the request fails or the response carries no account.
+     */
+    private suspend fun selectNextAccount(settings: AppSettings): BotServerAccount {
+        val response = botServerClient.getNextAccount(
+            baseUrl = settings.serverBaseUrl,
+            apiKey = settings.apiKey,
+            username = settings.username,
+            strategy = settings.resolvedAccountSelectionStrategy.name
         )
 
-        return selectAccount(accounts, settings.resolvedAccountSelectionStrategy)
+        return response.account
+            ?: throw ApiException("The bot server did not return an account.")
     }
 
     private suspend fun retrieveRandomQrCode(settings: AppSettings, account: BotServerAccount): String {
