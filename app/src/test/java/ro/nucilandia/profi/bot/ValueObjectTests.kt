@@ -50,7 +50,7 @@ class ValueObjectTests {
             jitterMinutes = 9,
             schedulingEnabled = true,
             mobileDataOnly = true,
-            accountSelectionStrategy = "HighestBalance",
+            accountSelectionStrategy = "LeastCheckedInToday",
             themeMode = "Dark",
             lastCheckInTimestamp = 1_760_000_000_000L,
             lastCheckInSummary = "done",

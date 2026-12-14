@@ -199,8 +199,9 @@ class SessionWorkflowBranchTests {
     )
 
     private fun stubEndpoints() {
-        requester.stub("/Users/", """{"accounts":[{"id":"$ACCOUNT_ID","emailAddress":"$LOGIN",""" +
-            """"password":"$ACCOUNT_PASSWORD","isEnabled":true,"name":"Yes Man"}]}""")
+        requester.stub("/Users/", """{"account":{"id":"$ACCOUNT_ID","emailAddress":"$LOGIN",""" +
+            """"password":"$ACCOUNT_PASSWORD","isEnabled":true,"name":"Yes Man"},""" +
+            """"strategy":"Random","successfulCheckInsToday":0}""")
         requester.stub("/QR?accountId=", """{"id":"$QR_IDENTIFIER"}""")
         requester.stub("/member/mobile-app", """{"firstName":"Yes","lastName":"Man"}""")
         requester.stub("/bonus/mobile-app/v1/account", """{"availableBalance":{"value":13.92}}""")

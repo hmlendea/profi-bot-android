@@ -12,6 +12,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import ro.nucilandia.profi.bot.botserver.dto.BotServerAccount
 import ro.nucilandia.profi.bot.botserver.dto.BotServerErrorResponse
 import ro.nucilandia.profi.bot.botserver.dto.GetAccountsResponse
+import ro.nucilandia.profi.bot.botserver.dto.GetNextAccountResponse
 import ro.nucilandia.profi.bot.botserver.dto.GetAvailablePrizesResponse
 import ro.nucilandia.profi.bot.botserver.dto.GetCheckInEligibilityResponse
 import ro.nucilandia.profi.bot.botserver.dto.GetQrCodeResponse
@@ -28,6 +29,7 @@ import ro.nucilandia.profi.bot.network.HttpRequester
  * `NuciSecurity.HMAC` scheme documented in the reference Python client.
  *
  * Field order is significant for the HMAC and must match the server contracts exactly:
+ * - `GET /Users/{username}/accounts/next`: `strategy`.
  * - `GET /Accounts/{accountId}`: `username`, `password`, `accountId`.
  * - `PUT /Accounts/balance`: `accountId`, `balance`.
  * - `PUT /Accounts/balance/lifetime`: `accountId`, `lifetimeBalance`.
@@ -61,6 +63,35 @@ class BotServerClient(
 
         throwIfFailed(response, "The accounts request", apiKey)
         return deserialise<GetAccountsResponse>(response.body, "The accounts request").accounts
+    }
+
+    /**
+     * Asks the bot server to select the next account for the authenticated user.
+     *
+     * The server picks among the enabled accounts of the user according to [strategy] and signs
+     * the response with the password of the selected account. The request itself carries no HMAC,
+     * because the server validates only the bearer token for this endpoint.
+     *
+     * @param baseUrl Root URL of the bot server.
+     * @param apiKey Bot server user API key.
+     * @param username Bot server user name.
+     * @param strategy Name of the selection strategy to ask the server to apply.
+     * @return The selected account, the resolved strategy name, and its successful check-ins today.
+     * @throws ApiException When the request fails, including when the user has no enabled account.
+     */
+    fun getNextAccount(
+        baseUrl: String,
+        apiKey: String,
+        username: String,
+        strategy: String
+    ): GetNextAccountResponse {
+        val url = "$baseUrl/Users/${encodePathSegment(username)}/accounts/next" +
+            "?strategy=${encodeQueryValue(strategy)}"
+        val headers = BotServerHeaders.build(apiKey, BotServerHeaders.buildClientIdentifier(apiKey))
+        val response = transport.execute(url, "GET", headers)
+
+        throwIfFailed(response, "The next account request", apiKey)
+        return deserialise(response.body, "The next account request")
     }
 
     /**

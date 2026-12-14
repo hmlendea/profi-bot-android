@@ -96,10 +96,10 @@ class AppSettingsTests {
 
     @Test
     fun `a failed check-in is not successful and keeps its message`() {
-        val result = CheckInResult.failed("No enabled account is available for this user.")
+        val result = CheckInResult.failed("An internal server error has occurred.")
 
         assertFalse(result.isSuccessful)
-        assertEquals("No enabled account is available for this user.", result.message)
+        assertEquals("An internal server error has occurred.", result.message)
     }
 
     @Test

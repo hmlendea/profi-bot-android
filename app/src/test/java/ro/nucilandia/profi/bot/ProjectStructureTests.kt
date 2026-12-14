@@ -148,7 +148,7 @@ class ProjectStructureTests {
 
         assertTrue(strings.contains("account_selection_options"))
         assertTrue(strings.contains("theme_mode_options"))
-        assertEquals(3, AccountSelectionStrategy.entries.size)
+        assertEquals(2, AccountSelectionStrategy.entries.size)
         assertEquals(3, ThemeMode.entries.size)
     }
 

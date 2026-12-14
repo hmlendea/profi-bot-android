@@ -11,6 +11,7 @@ import ro.nucilandia.profi.bot.botserver.dto.BotServerErrorResponse
 import ro.nucilandia.profi.bot.botserver.dto.GetAccountsResponse
 import ro.nucilandia.profi.bot.botserver.dto.GetAvailablePrizesResponse
 import ro.nucilandia.profi.bot.botserver.dto.GetCheckInEligibilityResponse
+import ro.nucilandia.profi.bot.botserver.dto.GetNextAccountResponse
 import ro.nucilandia.profi.bot.botserver.dto.GetQrCodeResponse
 import ro.nucilandia.profi.bot.lobyco.dto.BonusAccountResponse
 import ro.nucilandia.profi.bot.lobyco.dto.BonusStatisticsResponse
@@ -164,6 +165,24 @@ class DtoSerialisationTests {
         )
 
         assertEquals(listOf("1", "2"), response.accounts.map { account -> account.identifier })
+    }
+
+    @Test
+    fun `a next account response parses its fields and defaults`() {
+        val defaults = gson.fromJson("""{}""", GetNextAccountResponse::class.java)
+
+        assertNull(defaults.account)
+        assertEquals("", defaults.strategy)
+        assertEquals(0, defaults.successfulCheckInsToday)
+
+        val response = gson.fromJson(
+            """{"account":{"id":"1"},"strategy":"LeastCheckedInToday","successfulCheckInsToday":2}""",
+            GetNextAccountResponse::class.java
+        )
+
+        assertEquals("1", response.account?.identifier)
+        assertEquals("LeastCheckedInToday", response.strategy)
+        assertEquals(2, response.successfulCheckInsToday)
     }
 
     @Test

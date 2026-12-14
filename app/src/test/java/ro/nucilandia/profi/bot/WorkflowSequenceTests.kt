@@ -63,7 +63,7 @@ class WorkflowSequenceTests {
     private fun describeCalls(): List<String> = requester.requests.map { request ->
         val url = request.url
         when {
-            url.contains("/Users/") -> "GET /Users/{username}/accounts"
+            url.contains("/Users/") -> "GET /Users/{username}/accounts/next"
             url.endsWith("/QR?accountId=$ACCOUNT_ID") -> "GET /QR"
             url.startsWith("https://auth.profi.lobyco.net/oauth2/auth") -> "GET oauth2/auth"
             url.startsWith("https://idp.profi.lobyco.net") -> "POST idp/session"
@@ -107,8 +107,9 @@ class WorkflowSequenceTests {
     }
 
     private fun planAuthentication() {
-        requester.planJson("""{"accounts":[{"id":"$ACCOUNT_ID","emailAddress":"$LOGIN_IDENTIFIER",""" +
-            """"password":"$ACCOUNT_PASSWORD","isEnabled":true,"name":"Yes Man"}]}""")
+        requester.planJson("""{"account":{"id":"$ACCOUNT_ID","emailAddress":"$LOGIN_IDENTIFIER",""" +
+            """"password":"$ACCOUNT_PASSWORD","isEnabled":true,"name":"Yes Man"},""" +
+            """"strategy":"Random","successfulCheckInsToday":0}""")
         // The reference retrieves the random QR code before it authenticates the account.
         requester.planJson("""{"id":"$QR_IDENTIFIER"}""")
         requester.planResponse(302, location = "https://idp.profi.lobyco.net/ui/login?login_challenge=challenge")
@@ -154,7 +155,7 @@ class WorkflowSequenceTests {
          * because the server requires it for the check-in record.
          */
         val EXPECTED_CALL_SEQUENCE = listOf(
-            "GET /Users/{username}/accounts",
+            "GET /Users/{username}/accounts/next",
             "GET /QR",
             "GET oauth2/auth",
             "POST idp/session",

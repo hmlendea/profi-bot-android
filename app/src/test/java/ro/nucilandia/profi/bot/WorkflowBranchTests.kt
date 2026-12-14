@@ -31,22 +31,38 @@ class WorkflowBranchTests {
 
     @Test
     fun `no accounts fail the run`() = runBlocking {
-        requester.planJson("""{"accounts":[]}""")
-
-        val result = createWorkflow().run(settings(), waitForReconciliation = false)
-
-        assertEquals("No enabled account is available for this user.", result.message)
-    }
-
-    @Test
-    fun `only disabled accounts fail the run`() = runBlocking {
-        requester.planJson(
-            """{"accounts":[{"id":"$ACCOUNT_ID","emailAddress":"$LOGIN","password":"$ACCOUNT_PASSWORD","isEnabled":false}]}"""
+        requester.planResponse(
+            500,
+            """{"success":false,"message":"An internal server error has occurred.","code":"INTERNAL_SERVER_ERROR"}"""
         )
 
         val result = createWorkflow().run(settings(), waitForReconciliation = false)
 
-        assertEquals("No enabled account is available for this user.", result.message)
+        assertFalse(result.isSuccessful)
+        assertEquals("An internal server error has occurred.", result.message)
+    }
+
+    @Test
+    fun `only disabled accounts fail the run`() = runBlocking {
+        requester.planResponse(
+            500,
+            """{"success":false,"message":"An internal server error has occurred.","code":"INTERNAL_SERVER_ERROR"}"""
+        )
+
+        val result = createWorkflow().run(settings(), waitForReconciliation = false)
+
+        assertFalse(result.isSuccessful)
+        assertEquals("An internal server error has occurred.", result.message)
+    }
+
+    @Test
+    fun `a response without an account fails the run`() = runBlocking {
+        requester.planJson("""{"account":null,"strategy":"Random","successfulCheckInsToday":0}""")
+
+        val result = createWorkflow().run(settings(), waitForReconciliation = false)
+
+        assertFalse(result.isSuccessful)
+        assertEquals("The bot server did not return an account.", result.message)
     }
 
     @Test
@@ -402,8 +418,8 @@ class WorkflowBranchTests {
 
     private fun planAccount() {
         requester.planJson(
-            """{"accounts":[{"id":"$ACCOUNT_ID","emailAddress":"$LOGIN","password":"$ACCOUNT_PASSWORD",""" +
-                """"isEnabled":true,"name":"Yes Man"}]}"""
+            """{"account":{"id":"$ACCOUNT_ID","emailAddress":"$LOGIN","password":"$ACCOUNT_PASSWORD",""" +
+                """"isEnabled":true,"name":"Yes Man"},"strategy":"Random","successfulCheckInsToday":0}"""
         )
     }
 
@@ -413,8 +429,9 @@ class WorkflowBranchTests {
 
     /** Stubs an account, a QR code, an IP address helper, and the endpoints before the eligibility. */
     private fun stubStandardRun(eligibility: String) {
-        requester.stub("/Users/", """{"accounts":[{"id":"$ACCOUNT_ID","emailAddress":"$LOGIN",""" +
-            """"password":"$ACCOUNT_PASSWORD","isEnabled":true,"name":"Yes Man"}]}""")
+        requester.stub("/Users/", """{"account":{"id":"$ACCOUNT_ID","emailAddress":"$LOGIN",""" +
+            """"password":"$ACCOUNT_PASSWORD","isEnabled":true,"name":"Yes Man"},""" +
+            """"strategy":"Random","successfulCheckInsToday":0}""")
         requester.stub("/QR?accountId=", """{"id":"$QR_IDENTIFIER"}""")
         requester.stub("/member/mobile-app", """{"firstName":"Yes","lastName":"Man"}""")
         requester.stub("/bonus/mobile-app/v1/account", """{"availableBalance":{"value":13.92}}""")
