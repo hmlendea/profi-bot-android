@@ -10,25 +10,23 @@ import java.util.UUID
  * @param title Display title of the prize.
  * @param expirationDate Expiration date as a round-trip ISO timestamp.
  * @param quantity Number of items in the prize.
+ * @param imageUrl URL of the prize image, when the coupon carries one.
  */
 data class AvailablePrize(
     val identifier: String,
     val title: String,
     val expirationDate: String,
-    val quantity: Int
+    val quantity: Int,
+    val imageUrl: String? = null
 ) {
     companion object {
         private const val GAME_CAMPAIGN_TYPE = "game"
-        private const val MEMBER_OFFER_CAMPAIGN_TYPE = "memberOffer"
-        private const val MEMBER_OFFER_CAMPAIGN_TYPE_ALTERNATIVE = "member-offer"
-        private const val PRIZE_CAMPAIGN_KEYWORD = "prize"
-        private const val MIX_AND_MATCH_CAMPAIGN_KEYWORD = "mixmatch"
 
         /**
          * Selects the coupons that represent prizes still available to the member.
          *
-         * The reference client excludes redeemed coupons, coupons without a title, member
-         * offers, expired coupons, and point-of-sale coupons that are not game prizes.
+         * The reference client excludes redeemed coupons, coupons without a title, expired
+         * coupons, and every coupon whose campaign type is not `game`.
          *
          * @param coupons The coupons returned by the coupons endpoint.
          * @param now The reference time used to discard expired coupons.
@@ -45,14 +43,14 @@ data class AvailablePrize(
                 return null
             }
 
+            if (!isGameCampaign(coupon)) {
+                return null
+            }
+
             val title = coupon.campaignContent?.title?.takeIf { it.isNotBlank() } ?: return null
             val couponIdentifier = coupon.couponId?.takeIf { it.isNotBlank() } ?: return null
             val expirationDate = coupon.expirationDate?.takeIf { it.isNotBlank() } ?: return null
             val quantity = coupon.redemptionLimit ?: return null
-
-            if (!isPrizeCampaign(coupon, title)) {
-                return null
-            }
 
             if (!isNotExpired(expirationDate, now)) {
                 return null
@@ -62,36 +60,13 @@ data class AvailablePrize(
                 identifier = couponIdentifier,
                 title = title,
                 expirationDate = expirationDate,
-                quantity = quantity
+                quantity = quantity,
+                imageUrl = coupon.campaignContent?.imageUrl
             )
         }
 
-        private fun isPrizeCampaign(coupon: Coupon, title: String): Boolean {
-            val campaignType = coupon.campaignType.orEmpty()
-
-            if (campaignType == MEMBER_OFFER_CAMPAIGN_TYPE ||
-                campaignType == MEMBER_OFFER_CAMPAIGN_TYPE_ALTERNATIVE
-            ) {
-                return false
-            }
-
-            val isLaunchableCampaign = campaignType.isBlank() ||
-                campaignType.equals(GAME_CAMPAIGN_TYPE, ignoreCase = true) ||
-                campaignType.contains(PRIZE_CAMPAIGN_KEYWORD, ignoreCase = true) ||
-                campaignType.contains(MIX_AND_MATCH_CAMPAIGN_KEYWORD, ignoreCase = true)
-
-            if (!isLaunchableCampaign) {
-                return false
-            }
-
-            if (!campaignType.equals(GAME_CAMPAIGN_TYPE, ignoreCase = true) &&
-                !coupon.posCouponId.isNullOrBlank()
-            ) {
-                return false
-            }
-
-            return title.isNotBlank()
-        }
+        private fun isGameCampaign(coupon: Coupon): Boolean =
+            coupon.campaignType.equals(GAME_CAMPAIGN_TYPE, ignoreCase = true)
 
         private fun isNotExpired(expirationDate: String, now: OffsetDateTime): Boolean =
             runCatching { OffsetDateTime.parse(expirationDate) }
@@ -103,10 +78,12 @@ data class AvailablePrize(
 /**
  * Selects the most recently activated prize that has not yet been redeemed.
  *
- * The reference client inspects the coupons after a won game and picks the coupon with the
- * latest activation time that still carries an identifier, an expiration date, and a quantity.
+ * The reference client inspects the coupons after a won game and picks the most recently
+ * activated `game` coupon that still carries an identifier, an expiration date, and a quantity.
  */
 object PendingPrize {
+
+    private const val GAME_CAMPAIGN_TYPE = "game"
 
     /**
      * Selects the pending prize from the coupons.
@@ -121,6 +98,10 @@ object PendingPrize {
 
         for (coupon in coupons) {
             if (coupon.isRedeemed != false) {
+                continue
+            }
+
+            if (!coupon.campaignType.equals(GAME_CAMPAIGN_TYPE, ignoreCase = true)) {
                 continue
             }
 
@@ -142,7 +123,8 @@ object PendingPrize {
                 identifier = couponIdentifier,
                 title = title,
                 expirationDate = expirationDate,
-                quantity = quantity
+                quantity = quantity,
+                imageUrl = coupon.campaignContent?.imageUrl
             )
             latestActivationTime = activationTime
         }
@@ -163,6 +145,7 @@ object PendingPrize {
  * @param title Display title of the prize.
  * @param expirationDate Expiration date as a round-trip ISO timestamp.
  * @param quantity Number of items in the prize.
+ * @param imageUrl URL of the prize image, when the coupon carries one.
  * @param wasDerivedFromFallback Whether the record was built from the game URL because the
  * coupon could not be found.
  */
@@ -171,6 +154,7 @@ data class PrizeRecord(
     val title: String,
     val expirationDate: String,
     val quantity: Int,
+    val imageUrl: String? = null,
     val wasDerivedFromFallback: Boolean = false
 )
 
@@ -232,6 +216,7 @@ object WonPrizeFactory {
             title = title,
             expirationDate = expirationDate,
             quantity = pendingPrize?.quantity ?: DEFAULT_QUANTITY,
+            imageUrl = pendingPrize?.imageUrl,
             wasDerivedFromFallback = pendingPrize == null
         )
     }

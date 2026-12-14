@@ -302,6 +302,7 @@ class CheckInWorkflow(
             item = prize.title,
             expirationDate = prize.expirationDate,
             quantity = prize.quantity,
+            itemImageUrl = prize.imageUrl,
             accountPassword = account.password
         )
     }

@@ -162,6 +162,60 @@ class BotServerClientTests {
     }
 
     @Test
+    fun `the prize record posts the seven signed fields including the image URL`() {
+        requester.planJson("""{"success":true}""")
+
+        client.recordPrize(
+            baseUrl = BASE_URL,
+            apiKey = API_KEY,
+            accountId = ACCOUNT_ID,
+            prizeIdentifier = PRIZE_IDENTIFIER,
+            timestamp = TIMESTAMP,
+            item = "Nescafe 200 g",
+            expirationDate = "2026-11-20T22:59:00+02:00",
+            quantity = 2,
+            itemImageUrl = "https://example.com/image.jpg",
+            accountPassword = ACCOUNT_PASSWORD
+        )
+
+        val request = requester.lastRequest
+
+        assertEquals("POST", request.method)
+        assertEquals("$BASE_URL/Prizes", request.url)
+        assertEquals(
+            """{"id":"$PRIZE_IDENTIFIER","timestamp":"$TIMESTAMP","accountId":"$ACCOUNT_ID",""" +
+                """"item":"Nescafe 200 g","expirationDate":"2026-11-20T22:59:00+02:00",""" +
+                """"quantity":2,"itemImageURL":"https://example.com/image.jpg"}""",
+            request.body
+        )
+        assertEquals(HMAC_PRIZE_RECORD, request.headers["X-HMAC"])
+    }
+
+    @Test
+    fun `the prize record signs a missing image URL as the empty value`() {
+        requester.planJson("""{"success":true}""")
+
+        client.recordPrize(
+            baseUrl = BASE_URL,
+            apiKey = API_KEY,
+            accountId = ACCOUNT_ID,
+            prizeIdentifier = PRIZE_IDENTIFIER,
+            timestamp = TIMESTAMP,
+            item = "Nescafe 200 g",
+            expirationDate = "2026-11-20T22:59:00+02:00",
+            quantity = 2,
+            itemImageUrl = null,
+            accountPassword = ACCOUNT_PASSWORD
+        )
+
+        val request = requester.lastRequest
+
+        assertEquals("$BASE_URL/Prizes", request.url)
+        assertTrue(request.body.endsWith("\"quantity\":2,\"itemImageURL\":null}"))
+        assertEquals(HMAC_PRIZE_RECORD_NO_IMAGE, request.headers["X-HMAC"])
+    }
+
+    @Test
     fun `every request carries the client identifier, request identifier and timestamp`() {
         requester.planJson("""{"accounts":[]}""")
 
@@ -243,7 +297,11 @@ class BotServerClientTests {
             "Fgz1aFLrMnFioXvve50k7HBJ7kZgoxmA%D0%BBX23uxq%D0%BBiGfby3zfpxjXxbHacdduw%D0%BBsP9Sen0vmddyNUsBpYflRt3qaa"
         const val HMAC_PRIZE_REPORT =
             "vrVs9iS0GzuHumLfHvkrKXsiyFyd%D0%BBm5RHZ6NOcrhyzu0zZz93zH5op3f6ukAslIO9ewZ%D0%9Bdl6gEVEzdXk4fXyVqaa"
-
+        const val HMAC_PRIZE_RECORD =
+            "jej6aiJjbaTTYJtmMyfI2FBrhyUkliEQZASZhlv%D0%9BMuSUsRdP9e%D0%9B20evBdLZsYAV5IvTMCP0XToTZXBYr%D0%BBjZQ8aaa"
+        const val HMAC_PRIZE_RECORD_NO_IMAGE =
+            "tedJvWWF0Xahc%D0%9BpnKF%D0%BBTHj97rnA3YcMghqSuqguhP%D0%9B18edMhEP3JGATWTOUnZUNsdqUs8VYtlhhOxhM4zFee%D0%BBqaa"
+        const val PRIZE_IDENTIFIER = "550e8400-e29b-41d4-a716-446655440000"
         val TIMESTAMP_PATTERN = Regex("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2} [+-]\\d{4}$")
     }
 }
