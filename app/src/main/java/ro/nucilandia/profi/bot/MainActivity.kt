@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -42,8 +43,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvLastCheckIn: TextView
     private lateinit var tvLastCheckInTime: TextView
     private lateinit var swSchedulingEnabled: SwitchCompat
+    private lateinit var viewStatusDot: View
+    private lateinit var progressCheckIn: View
     private lateinit var btnCheckInNow: Button
-    private lateinit var btnSettings: Button
+    private lateinit var btnSettings: ImageButton
     private lateinit var btnSignOut: Button
     private lateinit var btnDonate: Button
 
@@ -74,6 +77,8 @@ class MainActivity : AppCompatActivity() {
         tvLastCheckIn = findViewById(R.id.tvLastCheckIn)
         tvLastCheckInTime = findViewById(R.id.tvLastCheckInTime)
         swSchedulingEnabled = findViewById(R.id.swSchedulingEnabled)
+        viewStatusDot = findViewById(R.id.viewStatusDot)
+        progressCheckIn = findViewById(R.id.progressCheckIn)
         btnCheckInNow = findViewById(R.id.btnCheckInNow)
         btnSettings = findViewById(R.id.btnSettings)
         btnSignOut = findViewById(R.id.btnSignOut)
@@ -162,11 +167,8 @@ class MainActivity : AppCompatActivity() {
         tvStatus.setText(
             if (settings.schedulingEnabled) R.string.status_enabled else R.string.status_disabled
         )
-        tvStatus.setTextColor(
-            ContextCompat.getColor(
-                this,
-                if (settings.schedulingEnabled) R.color.green else R.color.red
-            )
+        viewStatusDot.setBackgroundResource(
+            if (settings.schedulingEnabled) R.drawable.bg_status_dot_active else R.drawable.bg_status_dot_inactive
         )
         tvInterval.text = getString(
             R.string.interval_summary,
@@ -203,12 +205,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnCheckInNow.isEnabled = false
+        progressCheckIn.visibility = View.VISIBLE
         Toast.makeText(this, R.string.check_in_running, Toast.LENGTH_SHORT).show()
 
         lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) { runWorkflow(settings) }
 
             btnCheckInNow.isEnabled = true
+            progressCheckIn.visibility = View.GONE
 
             SettingsManager.recordCheckInResult(
                 summary = result.message,

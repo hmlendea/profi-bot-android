@@ -6,6 +6,7 @@ import android.util.Log
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
@@ -46,6 +47,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var btnClearActivityLog: Button
     private lateinit var btnSave: Button
     private lateinit var btnCancel: Button
+    private lateinit var btnBack: ImageButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -96,6 +98,7 @@ class SettingsActivity : AppCompatActivity() {
         btnClearActivityLog = findViewById(R.id.btnClearActivityLog)
         btnSave = findViewById(R.id.btnSave)
         btnCancel = findViewById(R.id.btnCancel)
+        btnBack = findViewById(R.id.btnBack)
     }
 
     private fun loadSettings() {
@@ -124,6 +127,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun setupListeners() {
         btnSave.setOnClickListener { saveSettings() }
         btnCancel.setOnClickListener { finish() }
+        btnBack.setOnClickListener { finish() }
         btnBatteryExemption.setOnClickListener { requestBatteryExemption() }
         btnClearActivityLog.setOnClickListener {
             ActivityLogger.clear()
@@ -215,6 +219,9 @@ class SettingsActivity : AppCompatActivity() {
         this.text = text
         textSize = LOG_TEXT_SIZE
         setPadding(0, LOG_VERTICAL_PADDING, 0, LOG_VERTICAL_PADDING)
+        val typedValue = android.util.TypedValue()
+        context.theme.resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, typedValue, true)
+        setTextColor(typedValue.data)
     }
 
     private fun requestBatteryExemption() {
