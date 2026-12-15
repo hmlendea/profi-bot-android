@@ -20,15 +20,15 @@ val isReleaseSigningConfigured = keystorePropertiesFile.exists() &&
     }
 
 android {
-    namespace = "ro.nucilandia.profi.bot"
+    namespace = "ro.nucilandia.profibot"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "ro.nucilandia.profi.bot"
+        applicationId = "ro.nucilandia.profibot"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "2.0.0"
     }
 
     signingConfigs {
