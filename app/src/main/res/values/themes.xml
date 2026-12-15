@@ -14,6 +14,11 @@
         <item name="colorErrorContainer">@color/brand_error_container</item>
         <item name="colorOnErrorContainer">@color/brand_on_error_container</item>
         <item name="colorSurface">@color/brand_surface</item>
+        <item name="colorSurfaceContainer">@color/brand_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/brand_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/brand_surface_container_highest</item>
+        <item name="colorSurfaceContainerLow">@color/brand_surface_container_low</item>
+        <item name="colorSurfaceContainerLowest">@color/brand_surface_container_lowest</item>
         <item name="colorOnSurface">@color/brand_on_surface</item>
         <item name="colorSurfaceVariant">@color/brand_surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/brand_on_surface_variant</item>
@@ -22,8 +27,6 @@
         <item name="android:windowBackground">@color/brand_surface</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="23">true</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
         <item name="materialButtonStyle">@style/Widget.ProfiBot.Button</item>
         <item name="materialCardViewStyle">@style/Widget.ProfiBot.Card</item>
     </style>
@@ -51,7 +54,8 @@
         <item name="cornerRadius">16dp</item>
         <item name="android:minHeight">48dp</item>
     </style>
-    <style name="Widget.ProfiBot.Card" parent="Widget.Material3.CardView.Elevated">
+    <style name="Widget.ProfiBot.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
         <item name="cardCornerRadius">20dp</item>
         <item name="cardElevation">1dp</item>
         <item name="android:layout_marginTop">8dp</item>

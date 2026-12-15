@@ -17,6 +17,11 @@
     <color name="brand_error">#FFB4AB</color>
     <color name="status_active">#7BD8B0</color>
     <color name="status_inactive">#FFB4AB</color>
+    <color name="brand_surface_container_lowest">#0B0F0E</color>
+    <color name="brand_surface_container_low">#151A18</color>
+    <color name="brand_surface_container">#1A201D</color>
+    <color name="brand_surface_container_high">#242B28</color>
+    <color name="brand_surface_container_highest">#2F3633</color>
     <color name="brand_error_container">#93000A</color>
     <color name="brand_on_error_container">#FFDAD6</color>
 </resources>
