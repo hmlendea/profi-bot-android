@@ -110,10 +110,10 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 ### Verification
 
 ```bash
-adb shell pm list packages | grep ro.nucilandia.profi.bot
+adb shell pm list packages | grep ro.nucilandia.profibot
 ```
 
-The command prints `package:ro.nucilandia.profi.bot` when the application is installed.
+The command prints `package:ro.nucilandia.profibot` when the application is installed.
 
 ## ⚙️ Configuration
 
@@ -342,24 +342,24 @@ After that, a release is signed by publishing a GitHub release, and no machine n
 | [ GitHub Release ](https://github.com/hmlendea/profi-bot-android/blob/master/.github/workflows/github-release.yml) | Publish a release | Runs when a release is published, sets up JDK 17 and Gradle, restores the release signing configuration from repository secrets, builds the signed release APK with `./gradlew clean assembleRelease`, builds the debug APK with `./gradlew assembleDebug`, and uploads them as `ProfiBotAndroid_v[version].apk` and `ProfiBotAndroid_v[version]_debug.apk`. |
 
 ## 🗂️ Project Structure
-The application is a single Android module whose logic is grouped by responsibility under `ro.nucilandia.profi.bot`, so that the signing scheme, both integrations, the check-in workflow, and the scheduling concerns remain independently testable.
+The application is a single Android module whose logic is grouped by responsibility under `ro.nucilandia.profibot`, so that the signing scheme, both integrations, the check-in workflow, and the scheduling concerns remain independently testable.
 
 ### Directories
 
 | Directory | Purpose |
 |-----------|---------|
-| `app/src/main/java/ro/nucilandia/profi/bot` | Activities, the application object, and the shared constants. |
-| `app/src/main/java/ro/nucilandia/profi/bot/hmac` | The NuciSecurity-compatible HMAC signer. |
-| `app/src/main/java/ro/nucilandia/profi/bot/botserver` | The bot server client, its request headers, and its payload models. |
-| `app/src/main/java/ro/nucilandia/profi/bot/lobyco` | The identity provider and Profi mobile-application client and its payload models. |
-| `app/src/main/java/ro/nucilandia/profi/bot/checkin` | The complete account and check-in workflow. |
-| `app/src/main/java/ro/nucilandia/profi/bot/loyalty` | Prize selection and reconciliation models. |
-| `app/src/main/java/ro/nucilandia/profi/bot/scheduling` | Interval derivation, the background worker, the scheduler, and the boot receiver. |
-| `app/src/main/java/ro/nucilandia/profi/bot/network` | The shared HTTP transport, the public IP address resolver, and the API exception. |
-| `app/src/main/java/ro/nucilandia/profi/bot/settings` | The settings model and its persistence. |
-| `app/src/main/java/ro/nucilandia/profi/bot/logging` | The bounded activity log. |
-| `app/src/main/java/ro/nucilandia/profi/bot/notification` | The check-in result notification. |
-| `app/src/test/java/ro/nucilandia/profi/bot` | The unit tests. |
+| `app/src/main/java/ro/nucilandia/profibot` | Activities, the application object, and the shared constants. |
+| `app/src/main/java/ro/nucilandia/profibot/hmac` | The NuciSecurity-compatible HMAC signer. |
+| `app/src/main/java/ro/nucilandia/profibot/botserver` | The bot server client, its request headers, and its payload models. |
+| `app/src/main/java/ro/nucilandia/profibot/lobyco` | The identity provider and Profi mobile-application client and its payload models. |
+| `app/src/main/java/ro/nucilandia/profibot/checkin` | The complete account and check-in workflow. |
+| `app/src/main/java/ro/nucilandia/profibot/loyalty` | Prize selection and reconciliation models. |
+| `app/src/main/java/ro/nucilandia/profibot/scheduling` | Interval derivation, the background worker, the scheduler, and the boot receiver. |
+| `app/src/main/java/ro/nucilandia/profibot/network` | The shared HTTP transport, the public IP address resolver, and the API exception. |
+| `app/src/main/java/ro/nucilandia/profibot/settings` | The settings model and its persistence. |
+| `app/src/main/java/ro/nucilandia/profibot/logging` | The bounded activity log. |
+| `app/src/main/java/ro/nucilandia/profibot/notification` | The check-in result notification. |
+| `app/src/test/java/ro/nucilandia/profibot` | The unit tests. |
 
 ## 🩺 Troubleshooting
 

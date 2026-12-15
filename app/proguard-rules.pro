@@ -6,9 +6,9 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Keep the JSON models deserialised reflectively by Gson.
--keep class ro.nucilandia.profi.bot.botserver.dto.** { *; }
--keep class ro.nucilandia.profi.bot.lobyco.dto.** { *; }
+-keep class ro.nucilandia.profibot.botserver.dto.** { *; }
+-keep class ro.nucilandia.profibot.lobyco.dto.** { *; }
 
 # Keep the annotation-driven settings model and activity log entry.
--keep class ro.nucilandia.profi.bot.SettingsManager$AppSettings { *; }
--keep class ro.nucilandia.profi.bot.logging.ActivityLogEntry { *; }
+-keep class ro.nucilandia.profibot.SettingsManager$AppSettings { *; }
+-keep class ro.nucilandia.profibot.logging.ActivityLogEntry { *; }
