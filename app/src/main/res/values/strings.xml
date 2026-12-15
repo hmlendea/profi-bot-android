@@ -68,4 +68,11 @@
         <item>Light</item>
         <item>Dark</item>
     </string-array>
+    <string name="app_tagline">Automatic loyalty check-ins</string>
+    <string name="login_subtitle">Stay on top of your Profi loyalty points — sign in to your bot server to enable automatic check-ins.</string>
+    <string name="login_card_title">Connect to your bot server</string>
+    <string name="home_status_hint">Automatic check-ins run in the background at your chosen interval.</string>
+    <string name="credentials_local_hint">Your credentials stay on this device.</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="battery_exemption_hint">If the system delays scheduled check-ins, allow Profi Bot to run unrestricted in the battery settings.</string>
 </resources>

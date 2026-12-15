@@ -68,4 +68,11 @@
         <item>Luminoas&#259;</item>
         <item>&#206;ntunecat&#259;</item>
     </string-array>
+    <string name="app_tagline">Verific&#259;ri automate de loialitate</string>
+    <string name="login_subtitle">Nu pierde punctele de loialitate Profi — conecteaz&#259;-te la serverul bot pentru a activa verific&#259;rile automate.</string>
+    <string name="login_card_title">Conecteaz&#259;-te la serverul bot</string>
+    <string name="home_status_hint">Verific&#259;rile automate ruleaz&#259; &#238;n fundal, la intervalul ales.</string>
+    <string name="credentials_local_hint">Datele tale r&#259;m&#226;n pe acest dispozitiv.</string>
+    <string name="settings_appearance_title">Aspect</string>
+    <string name="battery_exemption_hint">Dac&#259; sistemul &#238;nt&#226;rzie verific&#259;rile programate, permite Profi Bot s&#259; ruleze f&#259;r&#259; restric&#539;ii &#238;n set&#259;rile bateriei.</string>
 </resources>

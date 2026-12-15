@@ -34,6 +34,7 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var etPassword: EditText
     private lateinit var etApiKey: EditText
     private lateinit var tvError: TextView
+    private lateinit var cardLoginError: View
     private lateinit var btnSignIn: Button
     private lateinit var btnDonate: Button
 
@@ -60,6 +61,7 @@ class LoginActivity : AppCompatActivity() {
         etPassword = findViewById(R.id.etPassword)
         etApiKey = findViewById(R.id.etApiKey)
         tvError = findViewById(R.id.tvLoginError)
+        cardLoginError = findViewById(R.id.cardLoginError)
         btnSignIn = findViewById(R.id.btnSignIn)
         btnDonate = findViewById(R.id.btnDonate)
 
@@ -171,11 +173,11 @@ class LoginActivity : AppCompatActivity() {
 
     private fun showError(message: String) {
         tvError.text = message
-        tvError.visibility = View.VISIBLE
+        cardLoginError.visibility = View.VISIBLE
     }
 
     private fun hideError() {
         tvError.text = ""
-        tvError.visibility = View.GONE
+        cardLoginError.visibility = View.GONE
     }
 }

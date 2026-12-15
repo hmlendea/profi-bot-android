@@ -1,8 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="green">#4CAF50</color>
-    <color name="red">#F44336</color>
-    <color name="blue">#2196F3</color>
-    <color name="orange">#FF9800</color>
-    <color name="donate_pink">#FF69B4</color>
+    <!-- Brand: deep teal-green (loyalty / freshness), warm amber accent. -->
+    <color name="brand_primary">#0B6B4F</color>
+    <color name="brand_primary_dark">#0A5A43</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+    <color name="brand_secondary">#C98A1B</color>
+    <color name="brand_on_secondary">#FFFFFF</color>
+    <color name="brand_surface">#F7F9F8</color>
+    <color name="brand_surface_dark">#101613</color>
+    <color name="brand_error">#BA1A1A</color>
+    <color name="brand_error_dark">#FFB4AB</color>
+    <color name="status_active">#0B6B4F</color>
+    <color name="status_inactive">#BA1A1A</color>
+    <color name="status_active_dark">#7BD8B0</color>
+    <color name="status_inactive_dark">#FFB4AB</color>
+    <color name="donate_pink">#C2185B</color>
+    <!-- Backwards-compatible names used by existing code. -->
+    <color name="green">@color/status_active</color>
+    <color name="red">@color/status_inactive</color>
+    <color name="blue">@color/brand_primary</color>
+    <color name="orange">@color/brand_secondary</color>
 </resources>
