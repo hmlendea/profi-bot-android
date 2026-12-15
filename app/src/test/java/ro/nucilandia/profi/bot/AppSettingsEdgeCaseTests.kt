@@ -148,9 +148,18 @@ class AppSettingsEdgeCaseTests {
             ro.nucilandia.profi.bot.checkin.AccountSelectionStrategy.Random,
             AppSettings(accountSelectionStrategy = "HighestBalance").resolvedAccountSelectionStrategy
         )
+    }
+
+    @Test
+    fun `a strategy stored with the reference spelling resolves to least checked in`() {
         assertEquals(
-            ro.nucilandia.profi.bot.checkin.AccountSelectionStrategy.Random,
+            ro.nucilandia.profi.bot.checkin.AccountSelectionStrategy.LeastCheckedInToday,
             AppSettings(accountSelectionStrategy = "LeastRecentlyCheckedIn")
+                .resolvedAccountSelectionStrategy
+        )
+        assertEquals(
+            ro.nucilandia.profi.bot.checkin.AccountSelectionStrategy.LeastCheckedInToday,
+            AppSettings(accountSelectionStrategy = "leastCheckedIn")
                 .resolvedAccountSelectionStrategy
         )
     }

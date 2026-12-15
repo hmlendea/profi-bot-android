@@ -92,9 +92,14 @@ class CheckInWorkflow(
      * enabled account the server reports an internal error, which the caller turns into a failed
      * result.
      *
+     * A response that carries no account, or an account that lacks an identifier, a password, or
+     * a login identifier, cannot complete the workflow and must never reach the signed requests
+     * that follow, because the signer requires a non-blank password. The caller therefore turns
+     * such a response into a failed result instead of crashing on the first signed request.
+     *
      * @param settings The configured bot server credentials and scheduling settings.
      * @return The account selected by the server.
-     * @throws ApiException When the request fails or the response carries no account.
+     * @throws ApiException When the request fails or the response carries no usable account.
      */
     private suspend fun selectNextAccount(settings: AppSettings): BotServerAccount {
         val response = botServerClient.getNextAccount(
@@ -104,8 +109,22 @@ class CheckInWorkflow(
             strategy = settings.resolvedAccountSelectionStrategy.name
         )
 
-        return response.account
+        val account = response.account
             ?: throw ApiException("The bot server did not return an account.")
+
+        if (account.identifier.isBlank()) {
+            throw ApiException("The bot server did not return an account identifier.")
+        }
+
+        if (account.password.isBlank()) {
+            throw ApiException("The bot server did not return an account password.")
+        }
+
+        if (account.loginIdentifier == null) {
+            throw ApiException("The bot server did not return an account with a login identifier.")
+        }
+
+        return account
     }
 
     private suspend fun retrieveRandomQrCode(settings: AppSettings, account: BotServerAccount): String {

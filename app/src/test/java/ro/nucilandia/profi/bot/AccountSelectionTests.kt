@@ -33,10 +33,36 @@ class AccountSelectionTests {
             AccountSelectionStrategy.Random,
             AccountSelectionStrategy.fromStoredName("HighestBalance")
         )
-        assertEquals(
-            AccountSelectionStrategy.Random,
-            AccountSelectionStrategy.fromStoredName("LeastRecentlyCheckedIn")
-        )
+    }
+
+    @Test
+    fun `the reference spellings resolve to the least checked in strategy`() {
+        for (name in listOf(
+            "leastCheckedIn",
+            "LeastCheckedIn",
+            "least-checked-in",
+            "least_checked_in",
+            "leastRecentlyCheckedIn",
+            "LeastRecentlyCheckedIn",
+            "leastcheckedintoday",
+            "LeastCheckedInToday",
+            " LeastCheckedInToday "
+        )) {
+            assertEquals(
+                AccountSelectionStrategy.LeastCheckedInToday,
+                AccountSelectionStrategy.fromStoredName(name)
+            )
+        }
+    }
+
+    @Test
+    fun `the random spellings resolve to the random strategy`() {
+        for (name in listOf("random", "Random", "RANDOM", " random ")) {
+            assertEquals(
+                AccountSelectionStrategy.Random,
+                AccountSelectionStrategy.fromStoredName(name)
+            )
+        }
     }
 
     @Test
