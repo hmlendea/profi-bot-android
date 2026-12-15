@@ -22,13 +22,27 @@ enum class AccountSelectionStrategy {
         /**
          * Resolves a stored strategy name.
          *
-         * An unknown name, including one from a version that no longer exists, resolves to the
-         * default rather than failing, so an unreadable setting cannot stop the schedule.
+         * The spellings accepted by the reference client are mapped as well, so a value carried
+         * over from a shared configuration still selects the strategy it named. An unknown name,
+         * including one from a version that no longer exists, resolves to the default rather
+         * than failing, so an unreadable setting cannot stop the schedule.
          *
          * @param storedName The persisted name.
          * @return The strategy, never `null`.
          */
-        fun fromStoredName(storedName: String?): AccountSelectionStrategy =
-            entries.firstOrNull { strategy -> strategy.name == storedName } ?: Random
+        fun fromStoredName(storedName: String?): AccountSelectionStrategy {
+            val normalisedName = storedName
+                ?.replace("_", "")
+                ?.replace("-", "")
+                ?.trim()
+                ?.lowercase()
+
+            return when (normalisedName) {
+                "leastcheckedin", "leastrecentlycheckedin", "leastcheckedintoday" ->
+                    LeastCheckedInToday
+
+                else -> Random
+            }
+        }
     }
 }

@@ -61,8 +61,11 @@ This roadmap tracks the labour required to complete the Profi Bot Android client
   enabled accounts of the user through `GET /Users/{username}/accounts/next`, while the
   application forwards the configured strategy. The server supports `Random` and
   `LeastCheckedInToday`, the strategy is configurable in the settings screen and defaults to
-  `Random`, and an unknown stored name falls back to `Random`. Seven tests pin the request,
-  the response parsing, and the error reporting.
+  `Random`, and an unknown stored name falls back to `Random`. The reference-client spellings
+  (`leastCheckedIn`, `leastRecentlyCheckedIn`) resolve to `LeastCheckedInToday`, and a selected
+  account that lacks an identifier, a password, or a login identifier fails the run before any
+  signed request is issued. Eleven tests pin the request, the response parsing, the error
+  reporting, the spelling resolution, and the completeness guard.
 - **Complete**: Daily-reset rescheduling — a refusal that cannot clear before the calendar date
   changes defers the next attempt to the next day, measured in the `Europe/Bucharest` zone that
   the bot server and the reference client use, instead of repeating the refusal every interval.
@@ -105,7 +108,7 @@ The complete check is:
 ./gradlew clean assembleDebug test lint
 ```
 
-Expected result at the time of writing: the build succeeds, 151 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
+Expected result at the time of writing: the build succeeds, 611 unit tests pass, and lint reports 0 errors. Remaining lint output is limited to dependency-version-update notices and two intentional policy advisories (battery-optimisation exemption and cleartext base configuration). Run this check before and after any change.
 
 ### Reference Material
 
@@ -201,7 +204,7 @@ The live contract was confirmed with throwaway tests that read credentials from 
 | Verified HMAC signing | Initial release | The Kotlin signer reproduces the server token for all eight signed request shapes, and two are accepted by the live server | Complete |
 | Live contract verification | Initial release | The account, QR, and eligibility endpoints were accepted live, and `POST /CheckIns` is confirmed by recorded device runs | In Progress |
 | Login, logout, and settings screens | Initial release | The launcher prompts for the server URL, username, password, and API key, and offers logout, interval settings, and a donation action | Complete |
-| Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, both client contracts, the workflow duration budget, the reference call sequence, prize record routing, eligibility classification, the next-day delay, account selection, and the mobile-data connection rule are covered by 151 deterministic tests | Complete |
+| Unit-test coverage of pure logic and client contracts | Initial release | Interval derivation, prize selection, signing, request headers, settings rules, server URL validation, identifier acceptance, both client contracts, the workflow duration budget, the reference call sequence, prize record routing, eligibility classification, the next-day delay, account selection, and the mobile-data connection rule are covered by 611 deterministic tests | Complete |
 | Signed release artefact | First release | `assembleRelease` signs the APK when an ignored keystore properties file is present, and falls back to an unsigned artefact otherwise | Complete |
 | Repository policy documents | Initial release | The code of conduct, contribution guidelines, security policy, privacy statement, and the Android and GitHub Release workflows exist | Complete |
 

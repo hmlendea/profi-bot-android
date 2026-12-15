@@ -52,7 +52,7 @@
                     style="@style/TextAppearance.ProfiBot.Caption" />
             </LinearLayout>
 
-            <ImageButton
+            <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/btnSettings"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
@@ -141,7 +141,7 @@
                             style="@style/TextAppearance.ProfiBot.Caption" />
                     </LinearLayout>
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swSchedulingEnabled"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -186,9 +186,8 @@
                     android:layout_marginTop="4dp"
                     style="@style/TextAppearance.ProfiBot.Caption" />
 
-                <LinearProgressIndicator
+                <com.google.android.material.progressindicator.LinearProgressIndicator
                     android:id="@+id/progressCheckIn"
-                    style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -197,7 +196,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCheckInNow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -206,7 +205,7 @@
             app:icon="@drawable/ic_check_circle"
             app:iconGravity="textStart"
             app:iconSize="20dp"
-            app:iconTint="?attr/colorOnPrimary" />
+            app:iconTint="@null" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -215,18 +214,19 @@
             android:gravity="center"
             android:orientation="horizontal">
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDonate"
                 style="@style/Widget.ProfiBot.Button.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/donate"
+                android:textColor="@android:color/white"
                 app:backgroundTint="@color/donate_pink"
                 app:icon="@drawable/ic_heart"
                 app:iconGravity="textStart"
                 app:iconTint="@android:color/white" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSignOut"
                 style="@style/Widget.ProfiBot.Button.Text"
                 android:layout_width="wrap_content"
@@ -235,13 +235,5 @@
                 android:text="@string/sign_out"
                 app:icon="@null" />
         </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="16dp"
-            android:text="@string/credentials_local_hint"
-            style="@style/TextAppearance.ProfiBot.Caption" />
     </LinearLayout>
 </ScrollView>

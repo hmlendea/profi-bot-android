@@ -3,13 +3,13 @@
     <string name="app_name">Profi Bot</string>
     <string name="settings_title">Set&#259;ri</string>
     <string name="login_title">Autentificare</string>
-    <string name="server_url_label">URL server Profi Bot</string>
+    <string name="server_url_label">URL Profi Bot Server</string>
     <string name="username_label">Nume de utilizator</string>
     <string name="password_label">Parol&#259;</string>
     <string name="sign_in">Autentificare</string>
     <string name="sign_out">Deconectare</string>
     <string name="signing_in">Se efectueaz&#259; autentificarea&#8230;</string>
-    <string name="donate">&#9829; Doneaz&#259;</string>
+    <string name="donate">Doneaz&#259;</string>
     <string name="save">Salveaz&#259;</string>
     <string name="cancel">Anuleaz&#259;</string>
     <string name="interval_minutes_label">Interval (minute)</string>
@@ -17,17 +17,17 @@
     <string name="run_check_in_now">Ruleaz&#259; verificarea acum</string>
     <string name="notification_channel_name">Starea verific&#259;rii</string>
     <string name="notification_channel_description">Raporteaz&#259; rezultatul verific&#259;rilor programate</string>
-    <string name="bot_server_api_key_label">Cheia API de utilizator a serverului bot</string>
+    <string name="bot_server_api_key_label">Cheia API</string>
     <string name="bot_server_api_key_hint">Cheia API a utilizatorului, nu cheia administratorului.</string>
-    <string name="login_all_fields_required">URL-ul serverului, numele de utilizator, parola &#351;i cheia API de utilizator sunt obligatorii.</string>
+    <string name="login_all_fields_required">URL-ul server-ului, numele de utilizator, parola &#351;i cheia API sunt obligatorii.</string>
     <string name="login_failed">Autentificarea a e&#351;uat. Verific&#259; detaliile conexiunii.</string>
-    <string name="login_invalid_credentials">Serverul bot a respins cheia API sau numele de utilizator.</string>
-    <string name="login_server_url_required">URL-ul serverului bot este obligatoriu.</string>
-    <string name="login_server_url_malformed">URL-ul serverului bot nu este valid. Include schema, de exemplu https://profi.example.com.</string>
-    <string name="login_server_url_unsupported_scheme">Este necesar ca URL-ul serverului bot s&#259; utilizeze http sau https.</string>
+    <string name="login_invalid_credentials">Server-ul de boți a respins cheia API sau numele de utilizator.</string>
+    <string name="login_server_url_required">URL-ul server-ului de boți este obligatoriu.</string>
+    <string name="login_server_url_malformed">URL-ul server-ului de boți nu este valid. Include schema, de exemplu https://profi.example.com.</string>
+    <string name="login_server_url_unsupported_scheme">Este necesar ca URL-ul server-ului de boți s&#259; utilizeze http sau https.</string>
     <string name="login_server_url_insecure">HTTP necriptat este permis doar pentru o adres&#259; privat&#259; sau local&#259;. Utilizeaz&#259; https pentru un server public.</string>
-    <string name="login_server_url_not_a_base_url">Introdu URL-ul de baz&#259; al serverului bot, f&#259;r&#259; cale sau interogare.</string>
-    <string name="login_no_accounts">Utilizatorul nu are niciun cont &#238;nregistrat pe serverul bot.</string>
+    <string name="login_server_url_not_a_base_url">Introdu URL-ul de baz&#259; al server-ului de boți, f&#259;r&#259; cale sau interogare.</string>
+    <string name="login_no_accounts">Utilizatorul nu are niciun cont &#238;nregistrat pe server-ul de boți.</string>
     <string name="donate_page_unavailable">Nicio aplica&#539;ie nu poate deschide pagina de dona&#539;ii.</string>
     <string name="status_enabled">Stare: activat</string>
     <string name="status_disabled">Stare: dezactivat</string>
@@ -45,7 +45,7 @@
     <string name="battery_exemption">Dezactiveaz&#259; optimizarea bateriei</string>
     <string name="battery_exemption_requested">A fost solicitat&#259; exceptarea de la optimizarea bateriei.</string>
     <string name="last_check_in_time">Finalizat la %1$s</string>
-    <string name="deferred_to_next_day">Urm&#259;toarea verificare a fost am&#226;nat&#259; pentru m&#226;ine, deoarece serverul o va refuza p&#226;n&#259; la modificarea datei.</string>
+    <string name="deferred_to_next_day">Urm&#259;toarea verificare a fost am&#226;nat&#259; pentru m&#226;ine, deoarece server-ul o va refuza p&#226;n&#259; la modificarea datei.</string>
     <string name="account_selection_label">Selectarea contului</string>
     <string name="mobile_data_only">Restric&#539;ioneaz&#259; verific&#259;rile la datele mobile</string>
     <string name="mobile_data_only_hint">O verificare programat&#259; este omis&#259; c&#226;nd dispozitivul nu este conectat la date mobile &#351;i este reluat&#259; la urm&#259;torul interval dup&#259; reconectare.</string>
@@ -54,7 +54,7 @@
         <item>Aleatoriu</item>
         <item>Cel mai pu&#539;in verificat ast&#259;zi</item>
     </string-array>
-    <string name="account_selection_hint">Serverul de bot selecteaz&#259; un cont activat al utilizatorului la fiecare rulare, conform strategiei alese.</string>
+    <string name="account_selection_hint">Server-ul de bot selecteaz&#259; un cont activat al utilizatorului la fiecare rulare, conform strategiei alese.</string>
     <string name="interval_hint">Intervalul de baz&#259; dintre verific&#259;ri, &#238;n minute.</string>
     <string name="jitter_hint">Cea mai mare abatere aplicat&#259; fiec&#259;rui interval, &#238;n minute.</string>
     <string name="invalid_interval">Este necesar ca intervalul s&#259; fie &#238;ntre %1$d &#351;i %2$d minute.</string>
@@ -69,10 +69,9 @@
         <item>&#206;ntunecat&#259;</item>
     </string-array>
     <string name="app_tagline">Verific&#259;ri automate de loialitate</string>
-    <string name="login_subtitle">Nu pierde punctele de loialitate Profi — conecteaz&#259;-te la serverul bot pentru a activa verific&#259;rile automate.</string>
-    <string name="login_card_title">Conecteaz&#259;-te la serverul bot</string>
+    <string name="login_subtitle">Nu pierde punctele de loialitate Profi — conecteaz&#259;-te la server-ul de boți pentru a activa verific&#259;rile automate.</string>
+    <string name="login_card_title">Conecteaz&#259;-te la server-ul de boți</string>
     <string name="home_status_hint">Verific&#259;rile automate ruleaz&#259; &#238;n fundal, la intervalul ales.</string>
-    <string name="credentials_local_hint">Datele tale r&#259;m&#226;n pe acest dispozitiv.</string>
     <string name="settings_appearance_title">Aspect</string>
     <string name="battery_exemption_hint">Dac&#259; sistemul &#238;nt&#226;rzie verific&#259;rile programate, permite Profi Bot s&#259; ruleze f&#259;r&#259; restric&#539;ii &#238;n set&#259;rile bateriei.</string>
 </resources>

@@ -66,6 +66,56 @@ class WorkflowBranchTests {
     }
 
     @Test
+    fun `a selected account without an identifier fails the run before any signed request`() =
+        runBlocking {
+            requester.planJson(
+                """{"account":{"id":"","emailAddress":"$LOGIN",""" +
+                    """"password":"$ACCOUNT_PASSWORD","isEnabled":true},""" +
+                    """"strategy":"Random","successfulCheckInsToday":0}"""
+            )
+
+            val result = createWorkflow().run(settings(), waitForReconciliation = false)
+
+            assertFalse(result.isSuccessful)
+            assertEquals("The bot server did not return an account identifier.", result.message)
+            assertEquals(1, requester.requests.size)
+        }
+
+    @Test
+    fun `a selected account without a password fails the run before any signed request`() =
+        runBlocking {
+            requester.planJson(
+                """{"account":{"id":"$ACCOUNT_ID","emailAddress":"$LOGIN",""" +
+                    """"password":"","isEnabled":true},""" +
+                    """"strategy":"Random","successfulCheckInsToday":0}"""
+            )
+
+            val result = createWorkflow().run(settings(), waitForReconciliation = false)
+
+            assertFalse(result.isSuccessful)
+            assertEquals("The bot server did not return an account password.", result.message)
+            assertEquals(1, requester.requests.size)
+        }
+
+    @Test
+    fun `a selected account without a login identifier fails the run`() = runBlocking {
+        requester.planJson(
+            """{"account":{"id":"$ACCOUNT_ID",""" +
+                """"password":"$ACCOUNT_PASSWORD","isEnabled":true},""" +
+                """"strategy":"Random","successfulCheckInsToday":0}"""
+        )
+
+        val result = createWorkflow().run(settings(), waitForReconciliation = false)
+
+        assertFalse(result.isSuccessful)
+        assertEquals(
+            "The bot server did not return an account with a login identifier.",
+            result.message
+        )
+        assertEquals(1, requester.requests.size)
+    }
+
+    @Test
     fun `a QR code request failure fails the run and reports the server message`() = runBlocking {
         planAccount()
         requester.stub("/QR?", """{"message":"No QR available.","code":"NO_QR"}""", statusCode = 404)

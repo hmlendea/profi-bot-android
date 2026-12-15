@@ -8,6 +8,11 @@
     <color name="brand_surface_variant">#DDE5E0</color>
     <color name="brand_on_surface_variant">#404944</color>
     <color name="brand_outline">#707973</color>
+    <color name="brand_surface_container_lowest">#FFFFFF</color>
+    <color name="brand_surface_container_low">#F2F4F3</color>
+    <color name="brand_surface_container">#ECEEED</color>
+    <color name="brand_surface_container_high">#E6E9E7</color>
+    <color name="brand_surface_container_highest">#E0E3E1</color>
     <color name="brand_error_container">#FFDAD6</color>
     <color name="brand_on_error_container">#410002</color>
 </resources>
