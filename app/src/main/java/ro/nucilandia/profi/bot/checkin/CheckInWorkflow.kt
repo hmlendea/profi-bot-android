@@ -67,9 +67,12 @@ class CheckInWorkflow(
             return CheckInResult.failed(describe(exception))
         }
         val qrCode = try {
+            ActivityLogger.log("Starting the check-in for ${account.displayName()}.")
             retrieveRandomQrCode(settings, account)
         } catch (exception: ApiException) {
-            return CheckInResult.failed(describe(exception))
+            return CheckInResult.failed("${account.displayName()}: ${describe(exception)}")
+        } catch (exception: java.io.IOException) {
+            return CheckInResult.failed("${account.displayName()}: ${describe(exception)}")
         }
 
         val lobbyClient = LobycoClient(
@@ -79,6 +82,10 @@ class CheckInWorkflow(
 
         return try {
             executeCheckIn(settings, account, qrCode, lobbyClient, waitForReconciliation)
+        } catch (exception: kotlinx.coroutines.CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            CheckInResult.failed("${account.displayName()}: ${describe(exception)}")
         } finally {
             lobbyClient.clearAuthentication()
         }
@@ -112,16 +119,20 @@ class CheckInWorkflow(
         val account = response.account
             ?: throw ApiException("The bot server did not return an account.")
 
+        val label = account.identifiedName()
+
         if (account.identifier.isBlank()) {
-            throw ApiException("The bot server did not return an account identifier.")
+            throw ApiException("The bot server did not return an account identifier${labelSuffix(label)}.")
         }
 
         if (account.password.isBlank()) {
-            throw ApiException("The bot server did not return an account password.")
+            throw ApiException("The bot server did not return an account password${labelSuffix(label)}.")
         }
 
         if (account.loginIdentifier == null) {
-            throw ApiException("The bot server did not return an account with a login identifier.")
+            throw ApiException(
+                "The bot server did not return an account with a login identifier${labelSuffix(label)}."
+            )
         }
 
         return account
@@ -150,34 +161,42 @@ class CheckInWorkflow(
         waitForReconciliation: Boolean
     ): CheckInResult {
         val loginIdentifier = account.loginIdentifier
-            ?: return CheckInResult.failed("The account has neither an email address nor a phone number.")
+            ?: return CheckInResult.failed(
+                "${account.displayName()}: the account has neither an email address nor a phone number."
+            )
 
         val isProfileRetrieved = try {
             authenticateAccount(account, loginIdentifier, lobbyClient)
         } catch (exception: ApiException) {
-            return CheckInResult.failed("The account authentication failed: ${exception.message}")
+            return CheckInResult.failed(
+                "${account.displayName()}: the account authentication failed: ${exception.message}"
+            )
         }
 
         if (!isProfileRetrieved) {
             runCatching { lobbyClient.getProfile() }
-                .onFailure { throwable -> logWarning("The profile could not be retrieved: ${describe(throwable)}") }
+                .onFailure { throwable ->
+                    logWarning(
+                        "${account.displayName()}: the profile could not be retrieved: ${describe(throwable)}"
+                    )
+                }
         }
 
         refreshBalances(settings, account, lobbyClient)
 
-        runStepSkippingFailure("The daily game could not be played") {
+        runStepSkippingFailure("${account.displayName()}: the daily game could not be played") {
             playGame(settings, account, lobbyClient)
         }
 
-        runStepSkippingFailure("The prizes could not be reported") {
+        runStepSkippingFailure("${account.displayName()}: the prizes could not be reported") {
             reportAndReconcilePrizes(settings, account, lobbyClient)
         }
 
-        runStepSkippingFailure("The collectible cards could not be activated") {
+        runStepSkippingFailure("${account.displayName()}: the collectible cards could not be activated") {
             activateCollectibleCards(lobbyClient)
         }
 
-        runStepSkippingFailure("The coupons could not be activated") {
+        runStepSkippingFailure("${account.displayName()}: the coupons could not be activated") {
             activateCoupons(lobbyClient)
         }
 
@@ -227,12 +246,17 @@ class CheckInWorkflow(
             if (!exception.isAuthenticationFailure) {
                 // A transient failure affects one request rather than the session, so the cached
                 // session is kept and the workflow continues with it.
-                logWarning("The profile could not be retrieved with the cached session: ${describe(exception)}")
+                logWarning(
+                    "${account.displayName()}: the profile could not be retrieved with the cached session: " +
+                        describe(exception)
+                )
 
                 return true
             }
 
-            logWarning("The cached session was rejected, so the account authenticates again.")
+            logWarning(
+                "${account.displayName()}: the cached session was rejected, so the account authenticates again."
+            )
             sessionStore?.invalidate(accountIdentifier)
         }
 
@@ -372,8 +396,8 @@ class CheckInWorkflow(
             // promotional coupons produced false win notifications. The recording is therefore
             // skipped and the difference is logged so that the omission is deliberate.
             ActivityLogger.log(
-                "${missingPrizes.size} prize(s) were reported but are not recorded, because the " +
-                    "bot server records only prizes whose identifier is a GUID.",
+                "${account.displayName()}: ${missingPrizes.size} prize(s) were reported but are not recorded, " +
+                    "because the bot server records only prizes whose identifier is a GUID.",
                 ActivityLogSeverity.Information
             )
         }
@@ -428,7 +452,8 @@ class CheckInWorkflow(
             // scheduler can skip the remaining intervals of the day, while a cooldown keeps the
             // ordinary interval.
             return CheckInResult.skipped(
-                message = "The check-in is not eligible: ${eligibility.eligibility}",
+                message =
+                "${account.displayName()}: the check-in is not eligible: ${eligibility.eligibility}",
                 deferToNextDay = !isTransientRefusal(refusal)
             )
         }
@@ -446,7 +471,10 @@ class CheckInWorkflow(
                 ipAddress = ipAddress
             )
 
-            return CheckInResult.failed("The check-in could not be initiated: ${scanOutcome.response.responseText}")
+            return CheckInResult.failed(
+                "${account.displayName()}: the check-in could not be initiated: " +
+                    scanOutcome.response.responseText
+            )
         }
 
         if (paymentLocation.isNullOrBlank()) {
@@ -454,7 +482,7 @@ class CheckInWorkflow(
             // payment location has no check-in to record. Recording it would store a record whose
             // response text yields the Unknown status.
             return CheckInResult.failed(
-                "The check-in response does not contain a payment location: " +
+                "${account.displayName()}: the check-in response does not contain a payment location: " +
                     scanOutcome.response.responseText
             )
         }
@@ -473,12 +501,12 @@ class CheckInWorkflow(
         if (waitForReconciliation) {
             waitForBalanceReconciliation()
 
-            runStepSkippingFailure("The balances could not be refreshed") {
+            runStepSkippingFailure("${account.displayName()}: the balances could not be refreshed") {
                 refreshBalances(settings, account, lobbyClient)
             }
         }
 
-        return CheckInResult.succeeded("The check-in was completed for ${account.name ?: account.identifier}.")
+        return CheckInResult.succeeded("The check-in was completed for ${account.displayName()}.")
     }
 
     private suspend fun recordCheckIn(
@@ -514,6 +542,31 @@ class CheckInWorkflow(
 
     private fun formatAmount(amount: Double): String =
         BigDecimal(amount).setScale(DECIMAL_SCALE, RoundingMode.HALF_UP).toPlainString()
+
+    /**
+     * The human-readable account label used in log and result messages.
+     *
+     * The account name is preferred because it is recognisable to the user, while blank names fall
+     * back to the identifier supplied by the bot server.
+     *
+     * @return The non-blank account name, or the account identifier.
+     */
+    private fun BotServerAccount.displayName(): String =
+        name?.takeIf { it.isNotBlank() } ?: identifier
+
+    /**
+     * The account label used while validating a selected account.
+     *
+     * Unlike [displayName], this helper never returns a blank value, so an explanation can be
+     * formed for a malformed account that has no usable identifier or name.
+     *
+     * @return The non-blank account name, or `null` when neither the name nor the identifier is
+     * usable.
+     */
+    private fun BotServerAccount.identifiedName(): String? =
+        name?.takeIf { it.isNotBlank() } ?: identifier.takeIf { it.isNotBlank() }
+
+    private fun labelSuffix(label: String?): String = label?.let { " for $it" } ?: ""
 
     private fun describe(throwable: Throwable): String =
         throwable.message ?: throwable.javaClass.simpleName

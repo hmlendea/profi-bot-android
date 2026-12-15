@@ -63,7 +63,10 @@ class SessionWorkflowBranchTests {
         assertFalse(store.invalidated.contains(ACCOUNT_ID))
         assertEquals(CACHED_TOKEN, store.load(ACCOUNT_ID)?.accessToken)
         assertFalse(requester.requests.any { request -> request.url.contains("/oauth2/auth") })
-        assertEquals("The check-in is not eligible: DisallowedDueToAccountRecentCheckIn", result.message)
+        assertEquals(
+            "Yes Man: the check-in is not eligible: DisallowedDueToAccountRecentCheckIn",
+            result.message
+        )
     }
 
     @Test
@@ -92,7 +95,10 @@ class SessionWorkflowBranchTests {
 
         val result = workflow.run(settings(), waitForReconciliation = false)
 
-        assertEquals("The check-in is not eligible: DisallowedDueToAccountRecentCheckIn", result.message)
+        assertEquals(
+            "Yes Man: the check-in is not eligible: DisallowedDueToAccountRecentCheckIn",
+            result.message
+        )
         assertTrue(requester.requests.any { request -> request.url.contains("/oauth2/auth") })
     }
 

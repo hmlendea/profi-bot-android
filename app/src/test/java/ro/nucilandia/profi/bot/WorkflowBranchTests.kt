@@ -93,7 +93,10 @@ class WorkflowBranchTests {
             val result = createWorkflow().run(settings(), waitForReconciliation = false)
 
             assertFalse(result.isSuccessful)
-            assertEquals("The bot server did not return an account password.", result.message)
+            assertEquals(
+                "The bot server did not return an account password for $ACCOUNT_ID.",
+                result.message
+            )
             assertEquals(1, requester.requests.size)
         }
 
@@ -109,7 +112,7 @@ class WorkflowBranchTests {
 
         assertFalse(result.isSuccessful)
         assertEquals(
-            "The bot server did not return an account with a login identifier.",
+            "The bot server did not return an account with a login identifier for $ACCOUNT_ID.",
             result.message
         )
         assertEquals(1, requester.requests.size)
@@ -122,8 +125,22 @@ class WorkflowBranchTests {
 
         val result = createWorkflow().run(settings(), waitForReconciliation = false)
 
-        assertEquals("No QR available.", result.message)
+        assertEquals("Yes Man: No QR available.", result.message)
         assertFalse(result.isSuccessful)
+    }
+
+    @Test
+    fun `an account failures name the account when the server omits the account name`() = runBlocking {
+        requester.planJson(
+            """{"account":{"id":"$ACCOUNT_ID","emailAddress":"$LOGIN",""" +
+                """"password":"$ACCOUNT_PASSWORD","isEnabled":true},""" +
+                """"strategy":"Random","successfulCheckInsToday":0}"""
+        )
+        requester.stub("/QR?", """{"message":"No QR available.","code":"NO_QR"}""", statusCode = 404)
+
+        val result = createWorkflow().run(settings(), waitForReconciliation = false)
+
+        assertEquals("$ACCOUNT_ID: No QR available.", result.message)
     }
 
     @Test
@@ -133,7 +150,7 @@ class WorkflowBranchTests {
 
         val result = createWorkflow().run(settings(), waitForReconciliation = false)
 
-        assertEquals("The bot server did not return a QR code.", result.message)
+        assertEquals("Yes Man: The bot server did not return a QR code.", result.message)
     }
 
     @Test
@@ -145,8 +162,11 @@ class WorkflowBranchTests {
 
         val result = createWorkflow().run(settings(), waitForReconciliation = false)
 
-        assertTrue(result.message.startsWith("The account authentication failed:"))
-        assertEquals("The account credentials were rejected.", result.message.removePrefix("The account authentication failed: "))
+        assertTrue(result.message.startsWith("Yes Man: the account authentication failed:"))
+        assertEquals(
+            "The account credentials were rejected.",
+            result.message.removePrefix("Yes Man: the account authentication failed: ")
+        )
     }
 
     @Test
@@ -157,7 +177,10 @@ class WorkflowBranchTests {
 
         assertFalse(result.isSuccessful)
         assertTrue(result.deferToNextDay)
-        assertEquals("The check-in is not eligible: DisallowedDueToDailyCheckInLimit", result.message)
+        assertEquals(
+            "Yes Man: the check-in is not eligible: DisallowedDueToDailyCheckInLimit",
+            result.message
+        )
     }
 
     @Test
@@ -200,6 +223,7 @@ class WorkflowBranchTests {
         val result = createWorkflow().run(settings(), waitForReconciliation = false)
 
         assertFalse(result.isSuccessful)
+        assertTrue(result.message.contains("Yes Man: the check-in could not be initiated:"))
         assertTrue(result.message.contains("The QR code is invalid"))
         assertEquals(1, recordedCheckIns().size)
         assertTrue(recordedCheckIns().first().body.contains("\"status\":\"400\""))
@@ -213,7 +237,9 @@ class WorkflowBranchTests {
         val result = createWorkflow().run(settings(), waitForReconciliation = false)
 
         assertFalse(result.isSuccessful)
-        assertTrue(result.message.startsWith("The check-in response does not contain a payment location:"))
+        assertTrue(
+            result.message.startsWith("Yes Man: the check-in response does not contain a payment location:")
+        )
         assertEquals(0, recordedCheckIns().size)
     }
 
