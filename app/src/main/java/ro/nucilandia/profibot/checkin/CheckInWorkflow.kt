@@ -2,7 +2,6 @@ package ro.nucilandia.profibot.checkin
 
 import ro.nucilandia.profibot.botserver.BotServerClient
 import ro.nucilandia.profibot.botserver.dto.BotServerAccount
-import ro.nucilandia.profibot.botserver.dto.GetUserSettingsResponse
 import ro.nucilandia.profibot.lobyco.LobycoClient
 import ro.nucilandia.profibot.logging.ActivityLogger
 import ro.nucilandia.profibot.logging.ActivityLogSeverity
@@ -16,7 +15,6 @@ import ro.nucilandia.profibot.network.PublicIpAddressResolver
 import ro.nucilandia.profibot.session.AccountSession
 import ro.nucilandia.profibot.session.SessionManager
 import ro.nucilandia.profibot.session.SessionStore
-import ro.nucilandia.profibot.settings.SettingsManager
 import ro.nucilandia.profibot.settings.AppSettings
 import ro.nucilandia.profibot.time.Timestamps
 import java.math.BigDecimal
@@ -61,25 +59,8 @@ class CheckInWorkflow(
             return CheckInResult.skipped("The bot server credentials are not configured.")
         }
 
-        // A failed retrieval falls back to the locally stored settings, which hold the values of
-        // the last successful sync, so a transient server outage delays a settings change rather
-        // than stopping the check-ins.
-        val serverSettings = try {
-            botServerClient.getUserSettings(
-                baseUrl = settings.serverBaseUrl,
-                apiKey = settings.apiKey,
-                username = settings.username
-            ).also { latestSettings ->
-                SettingsManager.saveSettings(latestSettings.toAppSettings(settings))
-            }.toAppSettings(settings)
-        } catch (exception: Exception) {
-            logWarning("The bot server settings could not be retrieved: ${describe(exception)}")
-
-            settings
-        }
-
         val account = try {
-            selectNextAccount(serverSettings)
+            selectNextAccount(settings)
         } catch (exception: ApiException) {
             return CheckInResult.failed(describe(exception))
         } catch (exception: java.io.IOException) {
@@ -88,7 +69,7 @@ class CheckInWorkflow(
 
         val qrCode = try {
             ActivityLogger.log("Starting the check-in for ${account.displayName()}.")
-            retrieveRandomQrCode(serverSettings, account)
+            retrieveRandomQrCode(settings, account)
         } catch (exception: ApiException) {
             return CheckInResult.failed("${account.displayName()}: ${describe(exception)}")
         } catch (exception: java.io.IOException) {
@@ -101,7 +82,7 @@ class CheckInWorkflow(
         )
 
         return try {
-            executeCheckIn(serverSettings, account, qrCode, lobbyClient, waitForReconciliation)
+            executeCheckIn(settings, account, qrCode, lobbyClient, waitForReconciliation)
         } catch (exception: kotlinx.coroutines.CancellationException) {
             throw exception
         } catch (exception: Exception) {
@@ -587,27 +568,6 @@ class CheckInWorkflow(
         name?.takeIf { it.isNotBlank() } ?: identifier.takeIf { it.isNotBlank() }
 
     private fun labelSuffix(label: String?): String = label?.let { " for $it" } ?: ""
-
-    /**
-     * Applies the settings stored on the bot server to the local settings.
-     *
-     * The server owns the interval, the maximum random offset, the account selection strategy,
-     * the mobile-data restriction, and the language, so every run uses the values that the
-     * server holds at that moment. The local values remain only as the fallback for the case
-     * in which the server cannot be reached, and the credentials and the presentation stay
-     * local because they describe this installation rather than the user.
-     *
-     * @param localSettings The locally stored settings, which contribute the credentials.
-     * @return The settings of this run.
-     */
-    private fun GetUserSettingsResponse.toAppSettings(localSettings: AppSettings): AppSettings =
-        localSettings.copy(
-            intervalMinutes = intervalMinutes,
-            jitterMinutes = jitterMinutes,
-            mobileDataOnly = mobileDataOnly,
-            accountSelectionStrategy = accountSelectionStrategy,
-            language = localisation
-        )
 
     private fun describe(throwable: Throwable): String =
         throwable.message ?: throwable.javaClass.simpleName
