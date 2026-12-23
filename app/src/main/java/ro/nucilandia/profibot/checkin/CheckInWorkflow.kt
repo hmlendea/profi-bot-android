@@ -66,6 +66,7 @@ class CheckInWorkflow(
         } catch (exception: java.io.IOException) {
             return CheckInResult.failed(describe(exception))
         }
+
         val qrCode = try {
             ActivityLogger.log("Starting the check-in for ${account.displayName()}.")
             retrieveRandomQrCode(settings, account)

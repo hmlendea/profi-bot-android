@@ -13,11 +13,18 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
-import ro.nucilandia.profibot.checkin.AccountSelectionStrategy
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ro.nucilandia.profibot.logging.ActivityLogger
+import ro.nucilandia.profibot.checkin.AccountSelectionStrategy
 import ro.nucilandia.profibot.scheduling.CheckInScheduler
 import ro.nucilandia.profibot.settings.AppSettings
 import ro.nucilandia.profibot.settings.SettingsManager
+import ro.nucilandia.profibot.botserver.BotServerClient
+import ro.nucilandia.profibot.botserver.dto.GetUserSettingsResponse
+import ro.nucilandia.profibot.network.HttpTransport
 import ro.nucilandia.profibot.theme.ThemeApplier
 import ro.nucilandia.profibot.theme.ThemeMode
 import java.text.SimpleDateFormat
@@ -159,10 +166,6 @@ class SettingsActivity : AppCompatActivity() {
         username = etUsername.text.toString().trim()
         password = etPassword.text.toString()
         apiKey = etApiKey.text.toString().trim()
-        mobileDataOnly = swMobileDataOnly.isChecked
-        accountSelectionStrategy = AccountSelectionStrategy.entries
-            .getOrElse(spAccountSelection.selectedItemPosition) { AccountSelectionStrategy.Random }
-            .name
         themeMode = ThemeMode.entries
             .getOrElse(spThemeMode.selectedItemPosition) { ThemeMode.System }
             .name
@@ -191,13 +194,58 @@ class SettingsActivity : AppCompatActivity() {
             return
         }
 
-        SettingsManager.saveSettings(settings)
-        ThemeApplier.apply(settings.resolvedThemeMode)
-        CheckInScheduler.refresh(this)
+        if (!settings.hasCredentials) {
+            Toast.makeText(this, R.string.settings_save_failed, Toast.LENGTH_LONG).show()
 
-        Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
-        finish()
+            return
+        }
+
+        val mobileDataOnly = swMobileDataOnly.isChecked
+        val accountSelectionStrategy = AccountSelectionStrategy.entries
+            .getOrElse(spAccountSelection.selectedItemPosition) { AccountSelectionStrategy.Random }
+            .name
+        val client = BotServerClient(HttpTransport())
+        btnSave.isEnabled = false
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    client.updateUserSettings(
+                        baseUrl = settings.serverBaseUrl,
+                        apiKey = settings.apiKey,
+                        username = settings.username,
+                        intervalMinutes = settings.intervalMinutes,
+                        jitterMinutes = settings.jitterMinutes,
+                        mobileDataOnly = mobileDataOnly,
+                        accountSelectionStrategy = accountSelectionStrategy,
+                        localisation = settings.language
+                    )
+                    client.getUserSettings(settings.serverBaseUrl, settings.apiKey, settings.username)
+                }
+            }
+            btnSave.isEnabled = true
+            result.fold(
+                onSuccess = { serverSettings ->
+                    SettingsManager.saveSettings(serverSettings.toAppSettings(settings))
+                    ThemeApplier.apply(settings.resolvedThemeMode)
+                    ThemeApplier.applyLanguage(serverSettings.localisation)
+                    CheckInScheduler.refresh(this@SettingsActivity)
+                    Toast.makeText(this@SettingsActivity, R.string.settings_saved, Toast.LENGTH_SHORT).show()
+                    finish()
+                },
+                onFailure = { exception ->
+                    Toast.makeText(this@SettingsActivity, exception.message ?: getString(R.string.settings_save_failed), Toast.LENGTH_LONG).show()
+                }
+            )
+        }
     }
+
+    private fun GetUserSettingsResponse.toAppSettings(local: AppSettings): AppSettings = local.copy(
+        intervalMinutes = intervalMinutes,
+        jitterMinutes = jitterMinutes,
+        mobileDataOnly = mobileDataOnly,
+        accountSelectionStrategy = accountSelectionStrategy,
+        language = localisation
+    )
 
     private fun loadActivityLog() {
         lvActivityLog.removeAllViews()

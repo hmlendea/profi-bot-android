@@ -37,7 +37,8 @@ class CheckInWorker(
             return Result.success()
         }
 
-        val blockedConnectionDescription = describeBlockedConnection(settings.mobileDataOnly)
+        val currentSettings = refreshServerSettings(settings)
+        val blockedConnectionDescription = describeBlockedConnection(currentSettings.mobileDataOnly)
 
         if (blockedConnectionDescription != null) {
             ActivityLogger.log(
@@ -61,7 +62,7 @@ class CheckInWorker(
         )
 
         val result = try {
-            workflow.run(settings)
+            workflow.run(currentSettings)
         } catch (exception: kotlinx.coroutines.CancellationException) {
             // Cancellation must propagate so that WorkManager can stop the worker cleanly.
             throw exception
@@ -134,6 +135,28 @@ class CheckInWorker(
      * @param mobileDataOnly Whether the check-ins are restricted to mobile data.
      * @return The description of the refused connection, or `null` when the run may proceed.
      */
+    private suspend fun refreshServerSettings(settings: ro.nucilandia.profibot.settings.AppSettings): ro.nucilandia.profibot.settings.AppSettings {
+        val transport = HttpTransport()
+
+        return try {
+            val response = BotServerClient(transport).getUserSettings(
+                settings.serverBaseUrl,
+                settings.apiKey,
+                settings.username
+            )
+            settings.copy(
+                intervalMinutes = response.intervalMinutes,
+                jitterMinutes = response.jitterMinutes,
+                mobileDataOnly = response.mobileDataOnly,
+                accountSelectionStrategy = response.accountSelectionStrategy,
+                language = response.localisation
+            ).also(SettingsManager::saveSettings)
+        } catch (exception: Exception) {
+            ActivityLogger.log("The bot server settings could not be retrieved; using the last synced settings.")
+            settings
+        }
+    }
+
     private fun describeBlockedConnection(mobileDataOnly: Boolean): String? {
         val connectionType = ActiveConnectionTypeResolver.resolve(applicationContext)
 
