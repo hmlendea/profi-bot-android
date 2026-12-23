@@ -37,7 +37,7 @@ class WorkflowPrizeAndGameTests {
     fun `a won game with a pending coupon records the coupon title and image`() = runBlocking {
         val couponJson = """{"coupons":[{"couponId":"v_connector","campaignType":"game",""" +
             """"campaignContent":{"title":"Pending Title","imageUrl":"https://example.com/p.jpg"},""" +
-            """"activationTime":"2026-11-10T10:00:00Z","validTo":"2026-12-20T22:59:00+02:00",""" +
+            """"activationTime":"2026-11-10T10:00:00Z","validTo":"2027-12-20T22:59:00+02:00",""" +
             """"redemptionLimit":5,"isRedeemed":false}]}"""
         stubStandardRun()
         stubWonGame(winParameter = "true", couponsJson = couponJson)
@@ -89,9 +89,9 @@ class WorkflowPrizeAndGameTests {
         requester.stub(
             "/integration-product-price",
             """{"coupons":[{"couponId":"v_1","campaignType":"game",""" +
-                """"campaignContent":{"title":"Prize One"},"validTo":"2026-12-20T22:59:00+02:00",""" +
+                """"campaignContent":{"title":"Prize One"},"validTo":"2027-12-20T22:59:00+02:00",""" +
                 """"redemptionLimit":1,"isRedeemed":false},{"couponId":"v_2","campaignType":"game",""" +
-                """"campaignContent":{"title":"Prize Two"},"validTo":"2026-12-20T22:59:00+02:00",""" +
+                """"campaignContent":{"title":"Prize Two"},"validTo":"2027-12-20T22:59:00+02:00",""" +
                 """"redemptionLimit":1,"isRedeemed":false}]}"""
         )
         requester.stub(
@@ -116,7 +116,7 @@ class WorkflowPrizeAndGameTests {
         requester.stub(
             "/integration-product-price",
             """{"coupons":[{"couponId":"v_1","campaignType":"game",""" +
-                """"campaignContent":{"title":"Only Prize"},"validTo":"2026-12-20T22:59:00+02:00",""" +
+                """"campaignContent":{"title":"Only Prize"},"validTo":"2027-12-20T22:59:00+02:00",""" +
                 """"redemptionLimit":1,"isRedeemed":false}]}"""
         )
         requester.stub(

@@ -173,7 +173,7 @@ class PrizeRecordingTests {
     private fun coupon(identifier: String, title: String): String =
         """{"couponId":"$identifier","campaignType":"game",""" +
             """"campaignContent":{"title":"$title"},""" +
-            """"validTo":"2026-12-20T22:59:00+02:00","redemptionLimit":1,"isRedeemed":false}"""
+            """"validTo":"2027-12-20T22:59:00+02:00","redemptionLimit":1,"isRedeemed":false}"""
 
     private companion object {
         const val BASE_URL = "https://profi.example.com"
