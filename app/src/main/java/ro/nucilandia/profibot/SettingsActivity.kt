@@ -67,6 +67,35 @@ class SettingsActivity : AppCompatActivity() {
         loadSettings()
         loadActivityLog()
         setupListeners()
+        refreshServerSettings()
+    }
+
+    private fun refreshServerSettings() {
+        val settings = SettingsManager.getSettings()
+
+        if (!settings.hasCredentials) {
+            return
+        }
+
+        val client = BotServerClient(HttpTransport())
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    client.getUserSettings(settings.serverBaseUrl, settings.apiKey, settings.username)
+                }
+            }
+            result.fold(
+                onSuccess = { serverSettings ->
+                    SettingsManager.saveSettings(serverSettings.toAppSettings(settings))
+                    ThemeApplier.apply(settings.resolvedThemeMode)
+                    ThemeApplier.applyLanguage(serverSettings.localisation)
+                    loadSettings()
+                },
+                onFailure = {
+                    ActivityLogger.log("The bot server settings could not be retrieved; using the last synced settings.")
+                }
+            )
+        }
     }
 
     private fun initialiseAccountSelectionOptions() {

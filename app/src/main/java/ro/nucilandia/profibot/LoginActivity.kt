@@ -142,6 +142,13 @@ class LoginActivity : AppCompatActivity() {
         if (accounts.isEmpty()) {
             throw ApiException(getString(R.string.login_no_accounts))
         }
+
+        val serverSettings = client.getUserSettings(settings.serverBaseUrl, settings.apiKey, settings.username)
+        settings.intervalMinutes = serverSettings.intervalMinutes
+        settings.jitterMinutes = serverSettings.jitterMinutes
+        settings.mobileDataOnly = serverSettings.mobileDataOnly
+        settings.accountSelectionStrategy = serverSettings.accountSelectionStrategy
+        settings.language = serverSettings.localisation
     }
 
     private fun openMainScreen() {
