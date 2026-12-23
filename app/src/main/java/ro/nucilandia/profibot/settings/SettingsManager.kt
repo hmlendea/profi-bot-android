@@ -28,6 +28,7 @@ data class AppSettings(
     var schedulingEnabled: Boolean = false,
     var mobileDataOnly: Boolean = false,
     var accountSelectionStrategy: String = AccountSelectionStrategy.Random.name,
+    var language: String = DEFAULT_LANGUAGE,
     var themeMode: String = ThemeMode.System.name,
     var lastCheckInTimestamp: Long = 0L,
     var lastCheckInSummary: String = "",
@@ -70,6 +71,7 @@ data class AppSettings(
     companion object {
         const val DEFAULT_INTERVAL_MINUTES = 10
         const val DEFAULT_JITTER_MINUTES = 3
+        const val DEFAULT_LANGUAGE = "ro"
         const val MINIMUM_ALLOWED_INTERVAL_MINUTES = 5
         const val MAXIMUM_ALLOWED_INTERVAL_MINUTES = 1440
         const val MAXIMUM_ALLOWED_JITTER_MINUTES = 720

@@ -39,6 +39,7 @@
     <string name="automatic_check_ins">Verific&#259;ri automate</string>
     <string name="interval_summary">Interval: %1$d - %2$d minute</string>
     <string name="settings_saved">Set&#259;rile au fost salvate.</string>
+    <string name="settings_save_failed">Set&#259;rile nu au putut fi salvate pe server-ul de boți.</string>
     <string name="settings_intervals_title">Intervale de verificare</string>
     <string name="settings_connection_title">Conexiune</string>
     <string name="settings_activity_title">Jurnal de activitate</string>

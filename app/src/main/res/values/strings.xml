@@ -39,6 +39,7 @@
     <string name="automatic_check_ins">Automatic Check-Ins</string>
     <string name="interval_summary">Interval: %1$d to %2$d minutes</string>
     <string name="settings_saved">Settings saved.</string>
+    <string name="settings_save_failed">The settings could not be saved to the bot server.</string>
     <string name="settings_intervals_title">Check-In Intervals</string>
     <string name="settings_connection_title">Connection</string>
     <string name="settings_activity_title">Activity Log</string>

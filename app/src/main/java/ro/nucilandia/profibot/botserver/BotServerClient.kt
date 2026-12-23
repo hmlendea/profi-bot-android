@@ -16,6 +16,7 @@ import ro.nucilandia.profibot.botserver.dto.GetNextAccountResponse
 import ro.nucilandia.profibot.botserver.dto.GetAvailablePrizesResponse
 import ro.nucilandia.profibot.botserver.dto.GetCheckInEligibilityResponse
 import ro.nucilandia.profibot.botserver.dto.GetQrCodeResponse
+import ro.nucilandia.profibot.botserver.dto.GetUserSettingsResponse
 import ro.nucilandia.profibot.hmac.HmacSigner
 import ro.nucilandia.profibot.network.ApiException
 import ro.nucilandia.profibot.network.HttpResult
@@ -30,6 +31,7 @@ import ro.nucilandia.profibot.network.HttpRequester
  *
  * Field order is significant for the HMAC and must match the server contracts exactly:
  * - `GET /Users/{username}/accounts/next`: `strategy`.
+ * - `GET` and `PUT /Users/{username}/settings`: user settings; no HMAC.
  * - `GET /Accounts/{accountId}`: `username`, `password`, `accountId`.
  * - `PUT /Accounts/balance`: `accountId`, `balance`.
  * - `PUT /Accounts/balance/lifetime`: `accountId`, `lifetimeBalance`.
@@ -46,6 +48,40 @@ class BotServerClient(
     // as the reference client sends, so the server sees the seventh field too.
     private val gson: Gson = GsonBuilder().serializeNulls().create()
 ) {
+
+    /**
+     * Updates the bot settings stored for the authenticated user.
+     *
+     * @throws ApiException When the request fails.
+     */
+    fun updateUserSettings(
+        baseUrl: String,
+        apiKey: String,
+        username: String,
+        intervalMinutes: Int,
+        jitterMinutes: Int,
+        mobileDataOnly: Boolean,
+        accountSelectionStrategy: String,
+        localisation: String
+    ) {
+        val payload = JsonObject().apply {
+            addProperty("intervalMinutes", intervalMinutes)
+            addProperty("jitterMinutes", jitterMinutes)
+            addProperty("mobileDataOnly", mobileDataOnly)
+            addProperty("accountSelectionStrategy", accountSelectionStrategy)
+            addProperty("localisation", localisation)
+        }
+        val headers = BotServerHeaders.build(apiKey, BotServerHeaders.buildClientIdentifier(apiKey))
+        val body = gson.toJson(payload).toRequestBody(JSON_MEDIA_TYPE)
+        val response = transport.execute(
+            "$baseUrl/Users/${encodePathSegment(username)}/settings",
+            "PUT",
+            headers,
+            body
+        )
+
+        throwIfFailed(response, "The user settings update request", apiKey)
+    }
 
     /**
      * Retrieves the accounts that belong to the authenticated user.
@@ -92,6 +128,28 @@ class BotServerClient(
 
         throwIfFailed(response, "The next account request", apiKey)
         return deserialise(response.body, "The next account request")
+    }
+
+    /**
+     * Retrieves the bot settings stored for the authenticated user.
+     *
+     * @param baseUrl Root URL of the bot server.
+     * @param apiKey Bot server user API key.
+     * @param username Bot server user name.
+     * @return The settings assigned to the user by the bot server.
+     * @throws ApiException When the request fails.
+     */
+    fun getUserSettings(
+        baseUrl: String,
+        apiKey: String,
+        username: String
+    ): GetUserSettingsResponse {
+        val url = "$baseUrl/Users/${encodePathSegment(username)}/settings"
+        val headers = BotServerHeaders.build(apiKey, BotServerHeaders.buildClientIdentifier(apiKey))
+        val response = transport.execute(url, "GET", headers)
+
+        throwIfFailed(response, "The user settings request", apiKey)
+        return deserialise(response.body, "The user settings request")
     }
 
     /**

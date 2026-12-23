@@ -20,6 +20,7 @@ class ProfiBotApplication : Application() {
         SettingsManager.init(this)
         SessionManager.init(this)
         ThemeApplier.apply(SettingsManager.getSettings().resolvedThemeMode)
+        ThemeApplier.applyLanguage(SettingsManager.getSettings().language)
         CheckInScheduler.refresh(this)
     }
 }

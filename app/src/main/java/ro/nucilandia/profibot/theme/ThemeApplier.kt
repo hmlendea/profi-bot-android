@@ -1,6 +1,7 @@
 package ro.nucilandia.profibot.theme
 
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 
 /**
  * Applies the configured theme mode to every screen of the application.
@@ -18,6 +19,12 @@ object ThemeApplier {
      */
     fun apply(themeMode: ThemeMode) {
         AppCompatDelegate.setDefaultNightMode(themeMode.toNightMode())
+    }
+
+    /** Applies the language stored for the user. */
+    fun applyLanguage(language: String) {
+        val locale = language.takeIf { it == "ro" || it == "en" } ?: "ro"
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(locale))
     }
 
     private fun ThemeMode.toNightMode(): Int = when (this) {

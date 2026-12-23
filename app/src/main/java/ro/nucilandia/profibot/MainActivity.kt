@@ -200,10 +200,6 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        if (isBlockedByTheNetworkRestriction(settings)) {
-            return
-        }
-
         btnCheckInNow.isEnabled = false
         progressCheckIn.visibility = View.VISIBLE
         Toast.makeText(this, R.string.check_in_running, Toast.LENGTH_SHORT).show()
